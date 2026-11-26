@@ -1,10 +1,12 @@
 import os
+import time
 from pathlib import Path
 from dotenv import load_dotenv
 from typing import List, Dict, Any, Optional, AsyncGenerator
 from openai import AsyncOpenAI
 import httpx
 from app.config import settings, ROOT_DIR
+from app.services import telemetry
 
 class BaseAgent:
     """Clase base para todos los agentes LLM comunicándose con NVIDIA NIM."""
@@ -29,17 +31,17 @@ class BaseAgent:
         )
 
     def get_model(self) -> str:
+        """Modelo configurado en .env (LLM_MODEL); config.py aporta el valor por defecto."""
         load_dotenv(ROOT_DIR / ".env", override=True)
-        model = os.getenv("LLM_MODEL") or settings.LLM_MODEL or "google/gemma-4-31b-it"
-        # Prevención estricta: Ignorar modelos de baja capacidad (8b, 3b, 1b, etc.)
-        # y forzar el uso del modelo académico base google/gemma-4-31b-it
-        model_lower = model.lower()
-        if any(x in model_lower for x in ["-8b", "nemoguard", "nano", "-1b", "-3b", "llama-guard"]):
-            return "google/gemma-4-31b-it"
-        return model
+        return os.getenv("LLM_MODEL") or settings.LLM_MODEL
+
+    def _thinking_args(self) -> Dict[str, Any]:
+        if settings.LLM_ENABLE_THINKING is None:
+            return {}
+        return {"extra_body": {"chat_template_kwargs": {"enable_thinking": settings.LLM_ENABLE_THINKING}}}
 
     async def generate_response(self, prompt: str, context: Optional[str] = None) -> str:
-        """Genera una respuesta completa con reintentos y lectura dinámica de API Key."""
+        """Genera una respuesta completa y registra tokens y latencia de la llamada."""
         client = self.get_client()
         model = self.get_model()
         messages = [{"role": "system", "content": self.system_prompt}]
@@ -47,6 +49,8 @@ class BaseAgent:
             messages.append({"role": "user", "content": f"CONTEXTO DOCUMENTAL Y FUENTES:\n{context}"})
         messages.append({"role": "user", "content": prompt})
 
+        call: Dict[str, Any] = {"agent": self.role_name, "model": model, "ok": False}
+        started = time.perf_counter()
         try:
             response = await client.chat.completions.create(
                 model=model,
@@ -55,11 +59,29 @@ class BaseAgent:
                 max_tokens=self.max_tokens,
                 top_p=0.9,
                 frequency_penalty=self.frequency_penalty,
-                presence_penalty=self.presence_penalty
+                presence_penalty=self.presence_penalty,
+                **self._thinking_args()
             )
-            return response.choices[0].message.content or ""
+            usage = getattr(response, "usage", None)
+            if usage:
+                call["prompt_tokens"] = usage.prompt_tokens or 0
+                call["completion_tokens"] = usage.completion_tokens or 0
+                details = getattr(usage, "completion_tokens_details", None)
+                call["reasoning_tokens"] = getattr(details, "reasoning_tokens", 0) or 0
+            choice = response.choices[0]
+            call["finish_reason"] = choice.finish_reason
+            content = choice.message.content or ""
+            if not content.strip():
+                call["error"] = "respuesta vacía"
+                return f"[ERROR en Agente {self.role_name}]: el modelo devolvió una respuesta vacía (finish_reason={choice.finish_reason})."
+            call["ok"] = True
+            return content
         except Exception as e:
+            call["error"] = str(e)[:300]
             return f"[ERROR en Agente {self.role_name}]: {str(e)}"
+        finally:
+            call["latency_s"] = round(time.perf_counter() - started, 3)
+            telemetry.record_call(call)
 
     async def stream_response(self, prompt: str, context: Optional[str] = None) -> AsyncGenerator[str, None]:
         """Transmite la respuesta en streaming para SSE."""
@@ -79,7 +101,8 @@ class BaseAgent:
                 top_p=0.9,
                 frequency_penalty=self.frequency_penalty,
                 presence_penalty=self.presence_penalty,
-                stream=True
+                stream=True,
+                **self._thinking_args()
             )
             async for chunk in stream:
                 content = chunk.choices[0].delta.content or ""

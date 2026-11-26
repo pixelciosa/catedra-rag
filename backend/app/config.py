@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Directorio raíz del proyecto
@@ -21,6 +22,13 @@ class Settings(BaseSettings):
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     LLM_MODEL: str = "google/gemma-4-31b-it"
     
+    # Los modelos de razonamiento pueden devolver la respuesta vacía si "piensan";
+    # None = no enviar el parámetro (modelos que no lo admiten).
+    LLM_ENABLE_THINKING: Optional[bool] = False
+    # Precios de referencia (USD por millón de tokens) para estimar costo
+    LLM_PRICE_INPUT_PER_MTOK: Optional[float] = None
+    LLM_PRICE_OUTPUT_PER_MTOK: Optional[float] = None
+
     # Harness
     MAX_RETRY_LOOPS: int = 3
     MIN_CITATION_SIMILARITY: float = 0.82

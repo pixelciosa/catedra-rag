@@ -83,6 +83,7 @@ knowledge_base/index/
 # Logs y Archivos Temporales
 # ==========================================
 logs/*.log
+logs/*.jsonl
 *.log
 tmp/
 *.tmp

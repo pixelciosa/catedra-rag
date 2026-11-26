@@ -1,8 +1,10 @@
 import os
 import json
+import time
 from pathlib import Path
 from typing import Dict, Any, Callable, Optional, List
 from app.config import settings
+from app.services import telemetry
 from app.agents.lecturer import LecturerAgent
 from app.agents.editor import EditorAgent
 from app.agents.fact_checker import FactCheckerAgent
@@ -22,8 +24,19 @@ class HarnessEngine:
         self.knowledge_mgr = KnowledgeManagerAgent()
         self.max_retries = settings.MAX_RETRY_LOOPS
 
-    async def execute_lesson_lifecycle(
-        self, 
+    async def execute_lesson_lifecycle(self, *args, **kwargs) -> Dict[str, Any]:
+        """Ejecuta el ciclo de vida y adjunta las métricas de las llamadas al LLM."""
+        started = time.perf_counter()
+        with telemetry.collect_calls() as calls:
+            result = await self._run_lifecycle(*args, **kwargs)
+        result["metrics"] = {**telemetry.summarize(calls), "wall_time_s": round(time.perf_counter() - started, 2)}
+        settings.LOGS_DIR.mkdir(parents=True, exist_ok=True)
+        with open(settings.LOGS_DIR / "harness_metrics.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"theme": result.get("theme_number"), **result["metrics"]}) + "\n")
+        return result
+
+    async def _run_lifecycle(
+        self,
         theme_number: int, 
         theme_title: str, 
         subtopics: List[str],
@@ -69,6 +82,7 @@ class HarnessEngine:
         if "[ERROR" in current_draft or len(current_draft.strip()) < 500:
             await notify("FATAL_ERROR", f"Error crítico detectado en la generación inicial del borrador: {current_draft[:150]}")
             return {
+                "theme_number": theme_number,
                 "content": current_draft,
                 "format_valid": False,
                 "fact_valid": False,
