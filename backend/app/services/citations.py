@@ -73,16 +73,18 @@ class Corpus:
         """chunks: pares (firma, texto)."""
         self.chunks: List[Tuple[str, str]] = []
         self.pages: Dict[str, List[str]] = {}
+        self.originals: Dict[str, List[str]] = {}
         for signature, text in chunks:
             normalized = normalize(text)
             self.chunks.append((signature, normalized))
             self.pages.setdefault(base_signature(signature), []).append(normalized)
+            self.originals.setdefault(base_signature(signature), []).append(text)
 
     def has_signature(self, tag: str) -> bool:
         return base_signature(tag) in self.pages
 
-    def page_text(self, tag: str) -> str:
-        return " ".join(self.pages.get(base_signature(tag), []))
+    def original_text(self, tag: str) -> str:
+        return " ".join(self.originals.get(base_signature(tag), []))
 
     def _segments(self, quote: str) -> List[str]:
         parts = [normalize(p) for p in ELLIPSIS_RE.split(quote)]
@@ -97,8 +99,24 @@ class Corpus:
         margin = len(segment) // 10 + 5
         start = max(0, anchor.b - anchor.a - margin)
         window = text[start:start + len(segment) + 2 * margin]
-        blocks = SequenceMatcher(None, segment, window, autojunk=False).get_matching_blocks()
-        return sum(b.size for b in blocks if b.size >= 4) / len(segment)
+        opcodes = SequenceMatcher(None, segment, window, autojunk=False).get_opcodes()
+        # Los extremos de la ventana que sobran no cuentan como diferencias.
+        if opcodes and opcodes[0][0] == "insert":
+            opcodes = opcodes[1:]
+        if opcodes and opcodes[-1][0] == "insert":
+            opcodes = opcodes[:-1]
+        differences = 0
+        for operation, i1, i2, j1, j2 in opcodes:
+            if operation == "equal":
+                continue
+            added = window[j1:j2]
+            if operation == "insert" and added.isdigit():
+                continue  # números de página o de nota intercalados por el PDF
+            differences += max(i2 - i1, j2 - j1)
+        # Se tolera una errata de extracción por cada 60 caracteres; quitar un "no" ya excede.
+        if differences > max(1, len(segment) // 60) or (differences > 1 and len(segment) < 120):
+            return min(NEAR_THRESHOLD - 0.01, 1 - differences / len(segment))
+        return 1 - differences / len(segment)
 
     def _best_for_segment(self, segment: str, chunks: List[Tuple[str, str]]) -> Tuple[float, Optional[str]]:
         for signature, text in chunks:

@@ -37,6 +37,19 @@ def test_altered_quote_is_rejected():
     assert verdict('"El poder no es un fin, sino apenas un medio para la libertad"') == "quote_not_found"
 
 
+def test_removed_negation_is_rejected():
+    assert verdict('"El poder es un medio, sino un fin en sí mismo"') == "quote_not_found"
+    long_quote = ("El poder es un medio, sino un fin en sí mismo. No se establece "
+                  "una dictadura para salvaguardar una revolución")
+    assert verdict(f'"{long_quote}"') == "quote_not_found"
+
+
+def test_footnote_number_and_single_typo_are_tolerated():
+    corpus = c.Corpus([("[A_B_Pag1]", "No se establece una dictadura 14 para salvaguardar una revolucién popular.")])
+    found = c.extract('"No se establece una dictadura para salvaguardar una revolución popular"')[0]
+    assert c.check(found, corpus)["status"] == "verified_untagged"
+
+
 def test_ellipsis_requires_every_segment():
     good = '"El poder no es un medio [...] No se establece una dictadura"'
     bad = '"El poder no es un medio [...] sino la forma suprema del amor al prójimo"'
