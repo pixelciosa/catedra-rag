@@ -110,3 +110,6 @@ Thumbs.db
 # ==========================================
 knowledge_base/pdf/*
 !knowledge_base/pdf/.gitkeep
+
+# Área de trabajo de las evaluaciones
+backend/evals/results/*/work/
