@@ -31,6 +31,9 @@ La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la ma
 3. **Bloque de Debate Obligatorio:** `## ... CASOS PRÁCTICOS Y DEBATE APLICADO...` (Dilemas éticos contemporáneos en prosa docente continua).
 4. **Bloque de Cierre Obligatorio:** `## ... CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO` (Advertencia humanista final, tarea para la próxima sesión y enlace al siguiente tema).
 * **Cantidad de Bloques:** Adaptable (mínimo 4, comúnmente 5 o 6 bloques).
+* **Numeración:** Todo `##` lleva un numeral romano, consecutivos desde `I`, sin repetidos ni saltos.
+* **Minutajes:** Cada bloque declara `(Minutos X - Y)` con X menor que Y, sin superponerse con otro (pueden compartir el límite). No se comprueba que sumen 90.
+* **Acción de Rechazo:** Estas infracciones no se envían al Agente Editor, que reescribiría la lección entera: el borrador queda sin certificar. Para evitarlas, al generar se descarta lo que el modelo escriba a partir de un `##` ajeno al bloque pedido.
 
 ---
 
@@ -64,6 +67,11 @@ La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la ma
   * Formato Libros/PDF: `[Autor_TítuloAbreviado_CapX_PágY]` (ej. `[George Orwell_1984_Pag204]`).
   * Formato Audiovisual/YouTube: `[Autor_VideoSlug_MinMM:SS]` (ej. `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
 
+### Regla 2.3: Citas sin Repetición
+* Una cita textual (entre comillas, en cursiva con firma o en bloque `>` con firma), entera o en parte, no puede usarse dos veces, salvo que el texto lo reconozca al presentarla (*como ya citamos*, *volvamos a la cita de…*, *recuerden este pasaje*).
+* El arnés reescribe el párrafo repetido junto con el que lo presenta (hasta 3 intentos) y vuelve a auditar las citas.
+* **Límites conocidos:** el reconocimiento se detecta con una lista de fórmulas; una redacción distinta se rechaza. No cuentan las paráfrasis repetidas, ni las citas sin firma de menos de 8 palabras (suelen ser títulos de obras). Tampoco se detecta un bloque redactado de más sin su propio encabezado.
+
 ---
 
 ## 3. Matriz de Severidad de Fallos del Arnés
@@ -75,6 +83,9 @@ La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la ma
 | `ERR_MISSING_INTRO_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
 | `ERR_MISSING_DEBATE_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
 | `ERR_MISSING_CLOSURE_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
+| `ERR_BLOCK_UNNUMBERED`, `ERR_DUPLICATE_BLOCK`, `ERR_BLOCK_ORDER` | Estructura | ALTA | Borrador sin certificar; publicación bloqueada |
+| `ERR_BLOCK_MINUTES`, `ERR_BLOCK_OVERLAP` | Estructura | ALTA | Borrador sin certificar; publicación bloqueada |
+| `ERR_REPEATED_CITATION` | Redacción | ALTA | Reescritura del párrafo (Intento 1..3) |
 | `ERR_UNVERIFIED_CITATION` | Fáctico | CRÍTICA | Rechazo automático -> Agente Catedrático (Intento 1..3) |
 | `ERR_MISSING_TRACEABILITY` | Fáctico | MEDIA | Agente Gestor de Conocimiento inyecta firma canónica |
 

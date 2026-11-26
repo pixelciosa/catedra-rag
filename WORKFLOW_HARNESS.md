@@ -83,6 +83,7 @@ Para evitar bucles infinitos y minimizar el consumo innecesario de tokens, el ar
   2. Se invoca al **Agente Editor Estilístico** inyectando las secciones problemáticas junto con la regla infringida.
   3. El editor devuelve el texto corregido; el arnés sustituye el fragmento y re-ejecuta el linter.
 * **Límite:** Máximo **3 intentos**. Si al 3er intento no es conforme, se congela el flujo y se solicita intervención humana.
+* **Excepciones:** Las infracciones de numeración o minutaje y el texto degenerado no se envían al Editor: el borrador queda sin certificar. Las citas repetidas se corrigen párrafo a párrafo después del Nivel 2, se vuelven a auditar las citas y el formato se valida sobre el texto final.
 
 ### Nivel 2: Reintentos de Veracidad y Citas (Agente Fact-Checker)
 * **Condición de Disparo:** Detección de citas textuales inexistentes en `/knowledge_base/`, citas apócrifas o atribuciones erróneas.
