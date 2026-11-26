@@ -1,94 +1,130 @@
+import json
 import re
-from typing import List, Dict, Any, Tuple
-from app.services.rag_service import rag_service
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+
+from app.config import settings
+from app.services import citations
+
+Judge = Callable[[str], Awaitable[str]]
+
+ERRORS = {
+    "quote_not_found": "El texto entrecomillado no aparece en ninguna fuente de /knowledge_base/.",
+    "tag_unknown": "La firma no corresponde a ninguna fuente indexada.",
+    "tag_mismatch": "La cita existe, pero no en la fuente que indica la firma.",
+}
+
+PARAPHRASE_PROMPT = """Decide si el FRAGMENTO de la fuente respalda la AFIRMACIÓN que lo cita.
+Responde únicamente con JSON: {{"respaldada": true o false, "motivo": "una frase"}}.
+Es false si el fragmento no dice eso, aunque la afirmación sea verdadera según otros textos.
+
+AFIRMACIÓN:
+{claim}
+
+FRAGMENTO [{tag}]:
+{source}"""
+
 
 class CitationAuditor:
-    """Auditor fáctico que extrae y valida citas bibliográficas y referencias de autores contra RAG."""
+    """Comprueba cada cita y firma de una lección contra el texto del corpus indexado."""
 
-    KNOWN_AUTHORS = [
-        "Sócrates", "Platón", "Aristóteles", "Boecio", "Mounier", "Marco Aurelio",
-        "Arthur Schopenhauer", "Schopenhauer", "George Orwell", "Orwell",
-        "Aldous Huxley", "Huxley", "Adrian Salbuchi", "Salbuchi", "Gene Sharp",
-        "Jeremy Rifkin", "Rifkin", "Darrell Huff", "Huff", "Karen Hao", "Hao",
-        "Santiago Bilinkis", "Bilinkis", "Yann LeCun", "LeCun", "Geoff Hinton", "Hinton"
-    ]
+    _corpus_cache: Optional[Tuple[int, citations.Corpus]] = None
 
     @classmethod
-    def extract_citations(cls, text: str) -> List[Dict[str, Any]]:
-        """Extrae citas entre comillas y menciones atribuidas a autores conocidos."""
-        citations = []
-        
-        # 1. Citas entrecomilladas con posible firma [Autor...]
-        quote_pattern = r'["«“]([^"»”]{15,250})["»”](?:\s*(\[[^\]]+\]))?'
-        for match in re.finditer(quote_pattern, text):
-            quote_content = match.group(1).strip()
-            explicit_sig = match.group(2)
-            
-            # Buscar si se menciona algún autor en el párrafo circundante
-            start_pos = max(0, match.start() - 150)
-            end_pos = min(len(text), match.end() + 150)
-            surrounding = text[start_pos:end_pos]
-            
-            detected_author = None
-            for author in cls.KNOWN_AUTHORS:
-                if author.lower() in surrounding.lower():
-                    detected_author = author
-                    break
-                    
-            citations.append({
-                "quote": quote_content,
-                "author": detected_author or "Autor no explicitado",
-                "explicit_signature": explicit_sig,
-                "context": surrounding
-            })
-            
-        return citations
+    def load_corpus(cls) -> citations.Corpus:
+        from app.services.rag_service import rag_service
+
+        size = rag_service.collection.count()
+        if cls._corpus_cache is None or cls._corpus_cache[0] != size:
+            data = rag_service.collection.get(include=["documents", "metadatas"])
+            corpus = citations.Corpus(
+                (m.get("signature", ""), d) for d, m in zip(data["documents"], data["metadatas"]))
+            cls._corpus_cache = (size, corpus)
+        return cls._corpus_cache[1]
+
+    @staticmethod
+    def _claim_before(text: str, start: int) -> str:
+        """Oración que antecede a una firma suelta."""
+        paragraph = text[:start].rsplit("\n\n", 1)[-1].rstrip(" .(")
+        return re.split(r"(?<=[.!?])\s+", paragraph)[-1].strip()
 
     @classmethod
-    def audit_lesson_citations(cls, text: str) -> Tuple[bool, List[Dict[str, Any]], str]:
-        """Verifica las citas extraídas contra la base vectorial y emite dictamen."""
-        extracted = cls.extract_citations(text)
-        if not extracted:
-            return True, [], "No se detectaron citas textuales complejas que requieran verificación."
-
-        audit_results = []
-        has_critical_failure = False
-
+    def audit_lesson_citations(
+        cls, text: str, corpus: Optional[citations.Corpus] = None
+    ) -> Tuple[bool, List[Dict[str, Any]], str]:
+        """Comprobación determinista. Las paráfrasis quedan en REVIEW (ver audit_with_paraphrases)."""
+        extracted = citations.extract(text)
+        corpus = corpus or (cls.load_corpus() if extracted else None)
+        results = []
         for item in extracted:
-            quote = item["quote"]
-            author = item["author"] if item["author"] != "Autor no explicitado" else None
-            
-            # Contrastar con ChromaDB
-            verification = rag_service.verify_quote(quote_text=quote, author=author)
-            
-            result_entry = {
-                "quote": quote,
-                "author": item["author"],
-                "verified": verification["verified"],
-                "confidence": verification["confidence"],
-                "suggested_signature": verification["signature"],
-                "matched_text": verification["matched_text"][:120] if verification["matched_text"] else ""
+            verdict = citations.check(item, corpus)
+            status = verdict["status"]
+            found = verdict["found_in"]
+            signature = f"[{found.strip('[]')}]" if found else None
+            entry = {
+                "start": item.start,
+                "quote": item.quote or "",
+                "claim": cls._claim_before(text, item.start) if item.quote is None else None,
+                "author": item.tag or "Sin firma",
+                "explicit_signature": f"[{item.tag}]" if item.tag else None,
+                "check": status,
+                "verified": status in ("verified", "verified_untagged"),
+                "confidence": verdict["score"] or 0.0,
+                "suggested_signature": signature,
+                "status": "FAIL" if status in ERRORS else "REVIEW" if status == "tag_only" else "PASS",
             }
-            
-            # Si tiene firma explícita o confianza suficiente, se aprueba
-            if item.get("explicit_signature") or verification["verified"] or verification["confidence"] >= 0.70:
-                result_entry["status"] = "PASS"
-            else:
-                result_entry["status"] = "FAIL"
-                result_entry["error"] = f"Cita atribuida a '{item['author']}' no confirmada en /knowledge_base/. Riesgo de alucinación."
-                has_critical_failure = True
-                
-            audit_results.append(result_entry)
+            if status in ERRORS:
+                entry["error"] = ERRORS[status]
+            results.append(entry)
+        return cls._verdict(results)
 
-        # Generar reporte textual
-        report_lines = [f"📊 REPORTE DE AUDITORÍA FÁCTICA ({len(audit_results)} citas analizadas):"]
-        for idx, res in enumerate(audit_results, 1):
-            status_icon = "✅ PASS" if res["status"] == "PASS" else "❌ FAIL"
-            sig = f" -> Firma: {res['suggested_signature']}" if res.get('suggested_signature') else ""
-            report_lines.append(f"{idx}. {status_icon} [{res['author']}]: \"{res['quote'][:60]}...\" (Conf: {res['confidence']:.2f}){sig}")
-            if res["status"] == "FAIL":
-                report_lines.append(f"   Advertencia: {res.get('error')}")
+    @classmethod
+    async def audit_with_paraphrases(
+        cls, text: str, judge: Judge, corpus: Optional[citations.Corpus] = None
+    ) -> Tuple[bool, List[Dict[str, Any]], str]:
+        """Auditoría completa: además pide al juez revisar cada paráfrasis con firma."""
+        corpus = corpus or cls.load_corpus()
+        _, results, _ = cls.audit_lesson_citations(text, corpus=corpus)
+        for entry in results:
+            if entry["status"] != "REVIEW":
+                continue
+            tag = entry["explicit_signature"]
+            answer = await judge(PARAPHRASE_PROMPT.format(
+                claim=entry["claim"], tag=tag.strip("[]"), source=cls._source_text(corpus, tag)))
+            supported, reason = cls._parse_judgement(answer)
+            entry["status"] = "PASS" if supported else "FAIL"
+            entry["verified"] = supported
+            if not supported:
+                entry["error"] = f"Paráfrasis no respaldada por {tag}: {reason}"
+        return cls._verdict(results)
 
-        summary = "\n".join(report_lines)
-        is_approved = not has_critical_failure
-        return is_approved, audit_results, summary
+    @staticmethod
+    def _source_text(corpus: citations.Corpus, tag: str) -> str:
+        return corpus.original_text(tag)[:6000]
+
+    @staticmethod
+    def _parse_judgement(answer: str) -> Tuple[bool, str]:
+        match = re.search(r"\{.*\}", answer, re.DOTALL)
+        try:
+            data = json.loads(match.group(0))
+            return data["respaldada"] is True, str(data.get("motivo", ""))
+        except (AttributeError, ValueError, KeyError, TypeError):
+            return False, "El revisor no devolvió un veredicto legible."
+
+    @classmethod
+    def _verdict(cls, results: List[Dict[str, Any]]) -> Tuple[bool, List[Dict[str, Any]], str]:
+        failed = sum(r["status"] == "FAIL" for r in results)
+        passed = sum(r["status"] == "PASS" for r in results)
+        pending = sum(r["status"] == "REVIEW" for r in results)
+        required = settings.MIN_VERIFIED_CITATIONS
+        approved = failed == 0 and passed >= required
+
+        lines = [f"📊 REPORTE DE AUDITORÍA FÁCTICA: {passed} verificadas, {failed} rechazadas, "
+                 f"{pending} paráfrasis por revisar (mínimo de verificadas: {required})."]
+        for index, r in enumerate(results, 1):
+            icon = {"PASS": "✅ PASS", "FAIL": "❌ FAIL", "REVIEW": "🔎 REVISAR"}[r["status"]]
+            excerpt = (r["quote"] or r["claim"] or "")[:200]
+            lines.append(f"{index}. {icon} {r['explicit_signature'] or '(sin firma)'}: \"{excerpt}\"")
+            if r["status"] == "FAIL":
+                hint = f" Firma correcta: {r['suggested_signature']}." if r["check"] == "tag_mismatch" else ""
+                lines.append(f"   Problema: {r['error']}{hint}")
+        return approved, results, "\n".join(lines)

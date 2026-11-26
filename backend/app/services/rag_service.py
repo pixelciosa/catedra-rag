@@ -83,21 +83,4 @@ class RAGService:
                 })
         return formatted
 
-    def verify_quote(self, quote_text: str, author: Optional[str] = None, min_similarity: float = 0.80) -> Dict[str, Any]:
-        """Contrasta una cita textual para certificar autenticidad."""
-        matches = self.search(query_text=quote_text, n_results=3, author_filter=author)
-        if matches and matches[0]["similarity"] >= min_similarity:
-            return {
-                "verified": True,
-                "confidence": matches[0]["similarity"],
-                "signature": matches[0]["signature"],
-                "matched_text": matches[0]["text"]
-            }
-        return {
-            "verified": False,
-            "confidence": matches[0]["similarity"] if matches else 0.0,
-            "signature": None,
-            "matched_text": matches[0]["text"] if matches else ""
-        }
-
 rag_service = RAGService()

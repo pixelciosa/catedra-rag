@@ -7,7 +7,8 @@ from app.config import settings
 from app.services import telemetry
 from app.agents.lecturer import LecturerAgent
 from app.agents.editor import EditorAgent
-from app.agents.fact_checker import FactCheckerAgent
+from app.agents.fact_checker import FactCheckerAgent, ParaphraseJudgeAgent
+from app.harness.repair import repair_paragraphs
 from app.agents.versioner import VersionerAgent
 from app.agents.knowledge_mgr import KnowledgeManagerAgent
 from app.harness.linter import MarkdownLinter
@@ -20,6 +21,7 @@ class HarnessEngine:
         self.lecturer = LecturerAgent()
         self.editor = EditorAgent()
         self.fact_checker = FactCheckerAgent()
+        self.judge = ParaphraseJudgeAgent()
         self.versioner = VersionerAgent()
         self.knowledge_mgr = KnowledgeManagerAgent()
         self.max_retries = settings.MAX_RETRY_LOOPS
@@ -53,8 +55,8 @@ class HarnessEngine:
 
         # 1. Ingestión y RAG Context
         await notify("RAG", f"Recuperando fuentes para Tema {theme_number}: {theme_title}...")
-        keywords = f"{theme_title} {' '.join(subtopics)}"
-        rag_context = self.knowledge_mgr.retrieve_context_for_theme(keywords, top_k=8)
+        queries = [f"{theme_title} {' '.join(subtopics)}"] + [f"{theme_title}. {s}" for s in subtopics]
+        rag_context = self.knowledge_mgr.retrieve_context_for_theme(queries, top_k=5)
         
         # Extraer conceptos claves desde TEMARIO.md
         from app.services.metadata import extract_key_concepts_for_theme
@@ -120,14 +122,21 @@ class HarnessEngine:
         while not fact_passed and fact_attempts < self.max_retries:
             fact_attempts += 1
             await notify("FACT_CHECKING", f"Auditando veracidad de citas contra /knowledge_base/ (Intento {fact_attempts}/{self.max_retries})...")
-            
-            is_valid, citation_results, fact_summary = CitationAuditor.audit_lesson_citations(current_draft)
-            if is_valid:
-                fact_passed = True
-                await notify("FACT_SUCCESS", "✅ Veracidad de citas e ideas certificada.")
-            else:
-                await notify("FACT_RETRY", f"⚠️ Citas no verificadas. Invocando Agente Fact-Checker para ajuste...")
-                current_draft = await self.fact_checker.audit_and_suggest_fixes(current_draft, rag_context, fact_summary)
+
+            fact_passed, citation_results, fact_summary = await CitationAuditor.audit_with_paraphrases(
+                current_draft, self.judge.generate_response)
+            if fact_passed:
+                await notify("FACT_SUCCESS", "✅ Citas y paráfrasis con firma respaldadas por el corpus.")
+            elif not any(r["status"] == "FAIL" for r in citation_results):
+                await notify("FACT_ERROR", "❌ La lección no alcanza el mínimo de citas verificadas.")
+                break
+            elif fact_attempts < self.max_retries:
+                await notify("FACT_RETRY", f"⚠️ Citas rechazadas. El Fact-Checker reescribe los párrafos afectados...")
+
+                async def rewrite(prompt: str) -> str:
+                    return await self.fact_checker.rewrite_paragraph(prompt, rag_context)
+
+                current_draft = await repair_paragraphs(current_draft, citation_results, rewrite)
 
         # 5. Guardar borrador final en lessons/drafts/ y sus metadatos de validación
         from app.services.metadata import save_topic_metadata

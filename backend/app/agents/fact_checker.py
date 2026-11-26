@@ -8,10 +8,10 @@ Tu procedimiento de verificación y corrección:
 1. Extraer todas las citas entrecomilladas y referencias atribuidas a autores específicos en el borrador.
 2. Contrastar cada una contra el repositorio documental provisto en el contexto RAG y SOURCES_CATALOG.md.
 3. TOLERANCIA CERO A ALUCINACIONES:
-   - Si una cita es apócrifa, deformada o atribuida al autor incorrecto, corrígela reemplazándola por la cita o paráfrasis canónica auténtica e inserta su firma de trazabilidad canónica (ej. [Aldous Huxley_Un mundo feliz_Pag169] o [Salbuchi_Bienvenidos a la Jungla_Pag19_P3]).
+   - Si una cita es apócrifa, deformada o mal atribuida, reemplázala por una frase copiada literalmente del contexto RAG con la firma de ese fragmento, o elimina las comillas y la firma. Nunca inventes citas ni firmas.
    - Si la cita es fidedigna y verificable, asegúrate de que conserve su firma canónica.
 4. FORMATO DE SALIDA ESTRICTO:
-   - Devuelve ÚNICAMENTE el texto íntegro de la lección en Markdown, comenzando directamente con '# **TRANSCRIPCIÓN MAGISTRAL: TEMA X**'.
+   - Devuelve ÚNICAMENTE el texto que se te pida reescribir.
    - PROHIBIDO incluir introducciones, preámbulos, encabezados de reporte o notas conversacionales al inicio o al final."""
 
 def remove_verbatim_repetitions(text: str) -> str:
@@ -86,6 +86,16 @@ def clean_lesson_markdown(response_text: str) -> str:
         
     return remove_verbatim_repetitions(cleaned)
 
+JUDGE_SYSTEM_PROMPT = "Eres un revisor de citas. Solo respondes con el JSON solicitado."
+
+
+class ParaphraseJudgeAgent(BaseAgent):
+    """Revisa si el fragmento citado respalda cada paráfrasis con firma."""
+
+    def __init__(self):
+        super().__init__(role_name="Revisor de paráfrasis", system_prompt=JUDGE_SYSTEM_PROMPT,
+                         temperature=0.0, max_tokens=300)
+
 class FactCheckerAgent(BaseAgent):
     """Agente Fact-Checker: Auditor fáctico de citas y referencias."""
 
@@ -97,20 +107,8 @@ class FactCheckerAgent(BaseAgent):
             max_tokens=8192
         )
 
-    async def audit_and_suggest_fixes(self, draft_text: str, rag_context: str, audit_summary: str) -> str:
-        prompt = f"""Audita y corrige las citas del siguiente borrador magistral de 90 minutos:
-
-DIAGNÓSTICO DEL LINTER Y AUDITOR VECTORIAL:
-{audit_summary}
-
-GUION A AUDITAR:
-{draft_text}
-
-INSTRUCCIONES OBLIGATORIAS:
-1. Corrige cualquier cita dudosa o deformada, integrando la formulación canónica respaldada por los textos en el contexto RAG.
-2. Añade las firmas de trazabilidad [Autor_Obra_Ref] donde corresponda.
-3. Mantén intacta la extensión completa (12.000 a 20.000 caracteres) y la estructura de bloques temporales (## I a ## V).
-4. Devuelve ÚNICAMENTE el texto completo en Markdown comenzando por el título '# **TRANSCRIPCIÓN MAGISTRAL: TEMA...'."""
-
+    async def rewrite_paragraph(self, prompt: str, rag_context: str) -> str:
         response = await self.generate_response(prompt=prompt, context=rag_context)
-        return clean_lesson_markdown(response)
+        if response.startswith("[ERROR"):
+            return response
+        return re.sub(r'^```(?:markdown)?\s*|\s*```$', '', response.strip())

@@ -31,7 +31,8 @@ class Settings(BaseSettings):
 
     # Harness
     MAX_RETRY_LOOPS: int = 3
-    MIN_CITATION_SIMILARITY: float = 0.82
+    # Citas verificadas que necesita una lección para aprobar la auditoría
+    MIN_VERIFIED_CITATIONS: int = 3
     
     # Directorios
     KNOWLEDGE_BASE_DIR: Path = ROOT_DIR / "knowledge_base"

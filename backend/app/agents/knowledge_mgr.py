@@ -130,17 +130,19 @@ class KnowledgeManagerAgent(BaseAgent):
         with open(catalog_path, "w", encoding="utf-8") as f:
             f.write("\n".join(content))
 
-    def retrieve_context_for_theme(self, theme_keywords: str, top_k: int = 8) -> str:
-        """Recupera fragmentos relevantes formateados como contexto RAG con firmas."""
-        results = rag_service.search(query_text=theme_keywords, n_results=top_k)
-        if not results:
-            return "No se encontraron fragmentos específicos en el índice RAG. Procediendo con el corpus conceptual canónico."
-            
+    def retrieve_context_for_theme(self, queries: List[str], top_k: int = 5) -> str:
+        """Recupera fragmentos para cada consulta, sin duplicados, con sus firmas."""
+        found: Dict[str, Dict[str, Any]] = {}
+        for query in queries:
+            for r in rag_service.search(query_text=query, n_results=top_k):
+                found.setdefault(r["text"], r)
+        if not found:
+            return "No hay fragmentos en el índice. No incluyas citas textuales ni firmas."
+
         context_parts = []
-        for r in results:
-            sig = r.get("signature", "Fuente")
-            text = r.get("text", "").strip()
+        for r in found.values():
+            sig = r.get("signature", "").strip("[]")
             author = r.get("metadata", {}).get("author", "")
-            context_parts.append(f"--- FRAGMENTO [{sig}] (Autor: {author}) ---\n{text}")
-            
+            context_parts.append(f"--- FRAGMENTO [{sig}] (Autor: {author}) ---\n{r.get('text', '').strip()}")
+
         return "\n\n".join(context_parts)
