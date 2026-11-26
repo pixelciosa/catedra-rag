@@ -18,10 +18,10 @@ def lesson(body):
 ## I. INTRODUCCIÓN (Minutos 0 - 15)
 {body}
 
-## IV. DEBATE Y CASOS PRÁCTICOS (Minutos 70 - 80)
+## II. DEBATE Y CASOS PRÁCTICOS (Minutos 70 - 80)
 Debate.
 
-## V. CIERRE Y SÍNTESIS (Minutos 80 - 90)
+## III. CIERRE Y SÍNTESIS (Minutos 80 - 90)
 Cierre.
 """
 

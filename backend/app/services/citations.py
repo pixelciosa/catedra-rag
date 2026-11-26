@@ -11,12 +11,28 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 # Menos palabras que esto se considera un término entrecomillado, no una cita.
 MIN_QUOTE_WORDS = 6
+# Sin firma y más corta que esto puede ser un título de obra: no cuenta como cita repetida.
+MIN_UNTAGGED_REPEAT_WORDS = 8
 NEAR_THRESHOLD = 0.90
 SEED_LENGTH = 12
 
 QUOTE_RE = re.compile(r'"([^"\n]{15,600})"|“([^“”\n]{15,600})”|«([^«»\n]{15,600})»')
 # El modelo a veces cita en cursiva; cuenta como cita solo si la sigue una firma.
 ITALIC_RE = re.compile(r'(?<![*\w])\*(?![*\s])([^*\n]{15,600}?)(?<![*\s])\*(?!\*)(?=\s*\.?\s*\[[^\[\]\n]*(?:_|Pag|Pág|Min))')
+# Cita en bloque (">") sin comillas, seguida de su firma.
+BLOCKQUOTE_RE = re.compile(
+    r'^>[ \t*]*((?:[^\n]|\n>){15,600}?)[ \t*]*(?:\n>[ \t]*)?(?=\[[^\[\]\n]*(?:_|Pag|Pág|Min))', re.MULTILINE)
+# Fórmulas con las que el texto reconoce que vuelve sobre una cita (se comparan sin tildes).
+_NOUN = r"(?:cita|pasaje|frase|fragmento|texto|palabras|advertencia|sentencia)"
+_SEEN = r"(?:citad|mencionad|leid|escuchad|vist|estudiad|analizad|comentad)"
+_WE_SAID = r"(?:citamos|mencionamos|leimos|vimos|dijimos|senalamos|escuchamos|cite|mencione|lei)\b"
+ACKNOWLEDGEMENT_RE = re.compile("|".join((
+    rf"\b(?:ya|antes|anteriormente) (?:lo |la |las |los |les )?(?:hemos |habiamos )?(?:{_SEEN}|{_WE_SAID})",
+    rf"\b(?:{_SEEN}\w*|{_WE_SAID}) (?:ya|antes|anteriormente|al (?:inicio|comienzo|principio)|en el bloque)",
+    rf"\bcomo (?:ya )?(?:les )?{_WE_SAID}",
+    rf"\b{_NOUN}\b[^.!?]{{0,60}}\bque (?:ya )?(?:hemos {_SEEN}|{_WE_SAID})",
+    rf"\b(?:volv\w+|vuelv\w+|regres\w+|retom\w+|record\w+|recuerd\w+)\b[^.!?]{{0,40}}\b{_NOUN}\b",
+)))
 TAG_RE = re.compile(r'\[([^\[\]\n]*(?:_|Pag|Pág|Min)[^\[\]\n]*)\](?!\()')
 ELLIPSIS_RE = re.compile(r'\[\s*(?:\.{3}|…)\s*\]|\(\s*(?:\.{3}|…)\s*\)|\.{3}|…')
 
@@ -48,9 +64,12 @@ def extract(text: str) -> List[Citation]:
     citations: List[Citation] = []
 
     quoted = list(QUOTE_RE.finditer(text))
-    italic = [m for m in ITALIC_RE.finditer(text) if not any(m.start() < q.end() and q.start() < m.end() for q in quoted)]
+    matches = list(quoted)
+    for pattern in (BLOCKQUOTE_RE, ITALIC_RE):
+        matches += [m for m in pattern.finditer(text)
+                    if not any(m.start() < other.end() and other.start() < m.end() for other in matches)]
 
-    for match in sorted(quoted + italic, key=lambda m: m.start()):
+    for match in sorted(matches, key=lambda m: m.start()):
         quote = next(g for g in match.groups() if g is not None).strip()
         if len(quote.split()) < MIN_QUOTE_WORDS:
             continue
@@ -69,6 +88,36 @@ def extract(text: str) -> List[Citation]:
             citations.append(Citation(None, candidate.group(1), candidate.start(), candidate.end()))
 
     return sorted(citations, key=lambda c: c.start)
+
+
+def _acknowledged(text: str, citation: Citation) -> bool:
+    """¿La oración que presenta la cita (o la que la sigue) dice que ya se había usado?"""
+    paragraphs = text[:citation.start].split("\n\n")
+    before = paragraphs[-1]
+    # La cita abre el párrafo: la presentación está en el anterior.
+    if len(before.strip()) < 40 and len(paragraphs) > 1:
+        before = f"{paragraphs[-2]} {before}"
+    after = text[citation.end:].split("\n\n", 1)[0]
+    context = f"{before[-400:]} | {after[:150]}"
+    plain = unicodedata.normalize("NFKD", context.lower())
+    plain = "".join(c for c in plain if not unicodedata.combining(c) and c not in "*_")
+    return bool(ACKNOWLEDGEMENT_RE.search(re.sub(r"\s+", " ", plain)))
+
+
+def unacknowledged_repeats(text: str) -> List[Citation]:
+    """Citas textuales que repiten otra anterior (entera o en parte) sin reconocerlo."""
+    seen: List[str] = []
+    repeats = []
+    for citation in extract(text):
+        if citation.quote is None:
+            continue
+        if citation.tag is None and len(citation.quote.split()) < MIN_UNTAGGED_REPEAT_WORDS:
+            continue
+        key = normalize(citation.quote)
+        if any(key in previous or previous in key for previous in seen) and not _acknowledged(text, citation):
+            repeats.append(citation)
+        seen.append(key)
+    return repeats
 
 
 class Corpus:

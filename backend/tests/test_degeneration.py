@@ -16,7 +16,7 @@ def test_prose_is_clean_and_word_salad_is_not():
 
 
 def test_linter_rejects_degenerate_lessons():
-    lesson = f"# TEMA\n\n## I. INTRODUCCIÓN (Minutos 0 - 15)\n{PROSE}\n{SALAD}\n\n## IV. DEBATE\n\n## V. CIERRE\n"
+    lesson = f"# TEMA\n\n## I. INTRODUCCIÓN (Minutos 0 - 15)\n{PROSE}\n{SALAD}\n\n## II. DEBATE (Minutos 15 - 80)\n\n## III. CIERRE (Minutos 80 - 90)\n"
     ok, violations = MarkdownLinter.validate(lesson)
     assert not ok
     assert [v["code"] for v in violations] == ["ERR_DEGENERATE_TEXT"]

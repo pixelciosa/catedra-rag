@@ -90,10 +90,10 @@ def test_api_validate_endpoint():
 ## I. INTRODUCCIÓN (Minutos 0 - 15)
 Texto de introducción.
 
-## IV. DEBATE Y CASOS PRÁCTICOS (Minutos 70 - 80)
+## II. DEBATE Y CASOS PRÁCTICOS (Minutos 70 - 80)
 Debate aquí.
 
-## V. CIERRE Y SÍNTESIS (Minutos 80 - 90)
+## III. CIERRE Y SÍNTESIS (Minutos 80 - 90)
 Cierre aquí.
 """
     res = client.post("/api/lessons/validate", json={"markdown_text": valid_text})

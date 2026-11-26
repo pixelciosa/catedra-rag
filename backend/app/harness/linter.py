@@ -1,6 +1,16 @@
 import re
 from typing import List, Dict, Any, Tuple
+from app.services.citations import unacknowledged_repeats
 from app.services.degeneration import MAX_DEGENERATE_SHARE, degenerate_share
+
+BLOCK_NUMBER_RE = re.compile(r'^##\s+[\*_\s]*([IVXL]+)\\?\s*[\.\):\-]')
+MINUTES_RE = re.compile(r'minutos?\s+(\d+)\s*(?:\\?[-–—]|a)\s*(\d+)', re.IGNORECASE)
+ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50}
+
+
+def _roman_to_int(numeral: str) -> int:
+    values = [ROMAN_VALUES[c] for c in numeral]
+    return sum(-v if v < nxt else v for v, nxt in zip(values, values[1:] + [0]))
 
 class MarkdownLinter:
     """Validador sintáctico y de restricciones de formato para lecciones magistrales."""
@@ -12,6 +22,53 @@ class MarkdownLinter:
         r'```(?:ascii|diagram|flowchart|box|tree|text|txt)',
         r'```[\s\S]*?(?:\+--|\-\->|\|)[\s\S]*?```' # Bloque de código con diagramas
     ]
+
+    # Infracciones que el Editor no puede arreglar reescribiendo la lección entera.
+    STRUCTURE_CODES = {
+        "ERR_BLOCK_UNNUMBERED", "ERR_DUPLICATE_BLOCK", "ERR_BLOCK_ORDER",
+        "ERR_BLOCK_MINUTES", "ERR_BLOCK_OVERLAP",
+    }
+
+    @staticmethod
+    def _check_blocks(lines: List[str]) -> List[Dict[str, Any]]:
+        """Numerales romanos consecutivos desde I, sin repetidos, y minutajes sin superposición."""
+        violations: List[Dict[str, Any]] = []
+        seen: Dict[int, int] = {}
+        ranges: List[Tuple[int, int, int]] = []
+
+        def report(code: str, line_num: int, message: str):
+            violations.append({"line": line_num, "code": code, "message": message,
+                               "snippet": lines[line_num - 1].strip()})
+
+        for line_num, line in enumerate(lines, 1):
+            header = line.strip()
+            if not header.startswith("## "):
+                continue
+            number = BLOCK_NUMBER_RE.match(header)
+            if not number:
+                report("ERR_BLOCK_UNNUMBERED", line_num, "Cada bloque '##' debe empezar con un numeral romano.")
+            else:
+                value = _roman_to_int(number.group(1))
+                if value in seen:
+                    report("ERR_DUPLICATE_BLOCK", line_num,
+                           f"El bloque {number.group(1)} ya apareció en la línea {seen[value]}.")
+                elif value != max(seen, default=0) + 1:
+                    report("ERR_BLOCK_ORDER", line_num,
+                           f"Bloque {number.group(1)} fuera de orden: se esperaba el número {max(seen, default=0) + 1}.")
+                seen.setdefault(value, line_num)
+
+            minutes = MINUTES_RE.search(header)
+            if not minutes or int(minutes.group(1)) >= int(minutes.group(2)):
+                report("ERR_BLOCK_MINUTES", line_num,
+                       "Cada bloque necesita un minutaje válido: '(Minutos X - Y)' con X menor que Y.")
+                continue
+            start, end = int(minutes.group(1)), int(minutes.group(2))
+            clash = next((r for r in ranges if start < r[1] and r[0] < end), None)
+            if clash:
+                report("ERR_BLOCK_OVERLAP", line_num,
+                       f"Los minutos {start}-{end} se superponen con {clash[0]}-{clash[1]} (línea {clash[2]}).")
+            ranges.append((start, end, line_num))
+        return violations
 
     @classmethod
     def validate(cls, markdown_text: str) -> Tuple[bool, List[Dict[str, Any]]]:
@@ -110,6 +167,17 @@ class MarkdownLinter:
                     "message": "La lección debe incluir un bloque final de Cierre, Síntesis y Tarea de pensamiento.",
                     "snippet": "Bloque de cierre no encontrado"
                 })
+
+        violations.extend(cls._check_blocks(lines))
+
+        # 4. Citas textuales repetidas sin reconocer que ya se usaron
+        for repeat in unacknowledged_repeats(markdown_text):
+            violations.append({
+                "line": markdown_text[:repeat.start].count("\n") + 1,
+                "code": "ERR_REPEATED_CITATION",
+                "message": "Cita ya usada en la lección. Elimínela o diga expresamente que vuelve sobre ella.",
+                "snippet": repeat.quote[:100]
+            })
 
         is_valid = len(violations) == 0
         return is_valid, violations
