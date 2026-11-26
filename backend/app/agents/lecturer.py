@@ -1,6 +1,7 @@
 import re
 from typing import Optional, AsyncGenerator, List, Dict, Tuple
 from app.agents.base import BaseAgent
+from app.services.degeneration import MAX_DEGENERATE_SHARE, degenerate_share
 
 MODULE_MAPPING = {
     1: ("Módulo I", "Cimientos ontológicos (el ser y la voluntad)"),
@@ -79,9 +80,9 @@ class LecturerAgent(BaseAgent):
             role_name="Catedrático",
             system_prompt=LECTURER_SYSTEM_PROMPT,
             temperature=0.75,
-            max_tokens=4096,
-            frequency_penalty=0.5,
-            presence_penalty=0.4
+            # Sin penalizaciones de repetición: en generaciones largas degradaban el texto
+            # a listas de palabras. La repetición verbatim se filtra aparte.
+            max_tokens=4096
         )
 
     def _get_dynamic_block_plan(self, theme_number: int, theme_title: str, subtopics: List[str]) -> List[Tuple[str, str]]:
@@ -208,7 +209,10 @@ REGLAS VINCULANTES:
 10. Extensión profunda, elocuente y detallada sin resúmenes telegráficos. Definiciones y problematizaciones exhaustivas e intelectualmente densas.
 """
 
-            block_text = await self.generate_response(prompt=prompt, context=rag_context)
+            for _ in range(3):
+                block_text = await self.generate_response(prompt=prompt, context=rag_context)
+                if degenerate_share(block_text) <= MAX_DEGENERATE_SHARE:
+                    break
             
             # Limpiar encabezado duplicado si el modelo lo vuelve a poner
             block_lines = block_text.strip().splitlines()

@@ -1,5 +1,6 @@
 import re
 from typing import List, Dict, Any, Tuple
+from app.services.degeneration import MAX_DEGENERATE_SHARE, degenerate_share
 
 class MarkdownLinter:
     """Validador sintáctico y de restricciones de formato para lecciones magistrales."""
@@ -53,6 +54,16 @@ class MarkdownLinter:
                     "message": "PROHIBICIÓN ESTRICTA: Se detectó un bloque de código o diagrama ASCII. Debe transformarse en lista estructurada o prosa dialéctica.",
                     "snippet": snippet
                 })
+
+        # Texto degenerado (listas de palabras sin sintaxis o palabras pegadas)
+        share = degenerate_share(markdown_text)
+        if share > MAX_DEGENERATE_SHARE:
+            violations.append({
+                "line": 0,
+                "code": "ERR_DEGENERATE_TEXT",
+                "message": f"El {share:.0%} del texto no es prosa legible. Regenere la lección.",
+                "snippet": ""
+            })
 
         # 3. Validación de Bloques con Numeración Romana y Minutaje
         # Requisitos esenciales flexibles:

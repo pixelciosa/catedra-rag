@@ -105,6 +105,9 @@ class HarnessEngine:
             if is_valid:
                 format_passed = True
                 await notify("FORMAT_SUCCESS", "✅ Formato conforme (Encabezados H1-H3 válidos, cero diagramas en código).")
+            elif any(v["code"] == "ERR_DEGENERATE_TEXT" for v in violations):
+                # Reescribir la lección entera no la recupera: queda sin certificar.
+                break
             else:
                 summary = MarkdownLinter.get_summary_report(violations)
                 await notify("FORMAT_RETRY", f"⚠️ Infracciones de formato detectadas. Invocando Agente Editor...")

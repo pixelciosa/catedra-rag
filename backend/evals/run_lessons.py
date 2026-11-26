@@ -11,6 +11,7 @@ from collections import Counter
 from app.config import settings
 from app.harness.engine import harness_engine
 from app.services import citations
+from app.services.degeneration import degenerate_share
 from evals.common import RESULTS_DIR, git_commit, load_corpus, save_json, syllabus
 
 # 2, 7, 12 y 13 tienen libro en el corpus; 5 (Gödel, Turing, Polanyi) no tiene: es el control.
@@ -24,6 +25,7 @@ def score_text(text: str, corpus) -> dict:
     tags = [r for r in checked if r["tag"] is not None]
     return {
         "chars": len(text),
+        "degenerate_share": degenerate_share(text),
         "quotes": len(quotes),
         "quotes_in_corpus": sum(1 for r in quotes if r["found_in"]),
         "quotes_verified_with_tag": statuses["verified"],
@@ -74,6 +76,7 @@ def totals(runs: list) -> dict:
     for stage in ("first_draft", "final"):
         block = {key: sum(r[stage][key] for r in runs) for key in (
             "chars", "quotes", "quotes_in_corpus", "quotes_verified_with_tag", "quotes_not_in_corpus", "tags", "tags_unknown")}
+        block["degenerate_share"] = round(sum(r[stage]["degenerate_share"] for r in runs) / len(runs), 3)
         block["verified_quote_rate"] = round(block["quotes_in_corpus"] / block["quotes"], 3) if block["quotes"] else None
         out[stage] = block
     for key in ("llm_calls", "failed_calls", "truncated_calls", "prompt_tokens", "completion_tokens", "wall_time_s"):
