@@ -84,3 +84,12 @@ def test_claim_is_the_whole_sentence_around_the_signature():
             "Algo distinto.")
     _, results, _ = audit(text)
     assert [r["claim"] for r in results] == ["El poder se busca como un fin."] * 2
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ('{"respaldada": true, "motivo": El fragmento lo dice.}', True),      # JSON mal formado, visto en producción
+    ('{"respaldada": false, "motivo": "dice "lo contrario""}', False),
+    ('{"motivo": "respaldada: true"}', False),
+])
+def test_judge_verdict_survives_malformed_json(answer, expected):
+    assert CitationAuditor._parse_judgement(answer)[0] is expected

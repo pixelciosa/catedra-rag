@@ -1,4 +1,3 @@
-import json
 import re
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
@@ -109,12 +108,12 @@ class CitationAuditor:
 
     @staticmethod
     def _parse_judgement(answer: str) -> Tuple[bool, str]:
-        match = re.search(r"\{.*\}", answer, re.DOTALL)
-        try:
-            data = json.loads(match.group(0))
-            return data["respaldada"] is True, str(data.get("motivo", ""))
-        except (AttributeError, ValueError, KeyError, TypeError):
+        """El modelo a veces devuelve JSON mal formado: se lee el campo, no el documento."""
+        verdict = re.search(r'\{\s*"respaldada"\s*:\s*(true|false)\b', answer)
+        if not verdict:
             return False, "El revisor no devolvió un veredicto legible."
+        reason = re.search(r'"motivo"\s*:\s*"?(.*?)"?\s*\}', answer, re.DOTALL)
+        return verdict.group(1) == "true", reason.group(1) if reason else ""
 
     @classmethod
     def _verdict(cls, results: List[Dict[str, Any]]) -> Tuple[bool, List[Dict[str, Any]], str]:

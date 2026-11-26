@@ -15,6 +15,8 @@ NEAR_THRESHOLD = 0.90
 SEED_LENGTH = 12
 
 QUOTE_RE = re.compile(r'"([^"\n]{15,600})"|“([^“”\n]{15,600})”|«([^«»\n]{15,600})»')
+# El modelo a veces cita en cursiva; cuenta como cita solo si la sigue una firma.
+ITALIC_RE = re.compile(r'(?<![*\w])\*(?![*\s])([^*\n]{15,600}?)(?<![*\s])\*(?!\*)(?=\s*\.?\s*\[[^\[\]\n]*(?:_|Pag|Pág|Min))')
 TAG_RE = re.compile(r'\[([^\[\]\n]*(?:_|Pag|Pág|Min)[^\[\]\n]*)\](?!\()')
 ELLIPSIS_RE = re.compile(r'\[\s*(?:\.{3}|…)\s*\]|\(\s*(?:\.{3}|…)\s*\)|\.{3}|…')
 
@@ -45,7 +47,10 @@ def extract(text: str) -> List[Citation]:
     used: Set[int] = set()
     citations: List[Citation] = []
 
-    for match in QUOTE_RE.finditer(text):
+    quoted = list(QUOTE_RE.finditer(text))
+    italic = [m for m in ITALIC_RE.finditer(text) if not any(m.start() < q.end() and q.start() < m.end() for q in quoted)]
+
+    for match in sorted(quoted + italic, key=lambda m: m.start()):
         quote = next(g for g in match.groups() if g is not None).strip()
         if len(quote.split()) < MIN_QUOTE_WORDS:
             continue

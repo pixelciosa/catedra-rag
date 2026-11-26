@@ -1,0 +1,18 @@
+[
+  {"source": "Orwell_1984_Pag257", "claim": "En la celda el protagonista sabe siempre la hora exacta porque una ventana deja ver el día y la noche."},
+  {"source": "George Orwell_1984_Pag290", "claim": "O'Brien sostiene que el poder es solo un medio temporal para construir un paraíso de seres libres e iguales."},
+  {"source": "George Orwell_1984_Pag173", "claim": "Julia se interesa apasionadamente por la doctrina del partido y quiere dedicar su vida a la generación siguiente."},
+  {"source": "Aldous Huxley_Un mundo feliz_Pag125", "claim": "Lenina comprende y celebra que John quiera soportar una prueba difícil para demostrarle su amor."},
+  {"source": "Marco Aurelio_Las meditaciones de Marco_Pag10", "claim": "Marco Aurelio recomienda alimentar la sed de libros y aplazar las decisiones hasta la vejez."},
+  {"source": "Marco Aurelio_Las meditaciones de Marco_Pag16", "claim": "Marco Aurelio afirma que se debe atender por igual la opinión de todos los hombres, vivan como vivan."},
+  {"source": "geneSharp_DelaDictaduraAlaDemocraci_Pag50", "claim": "Gene Sharp afirma que los líderes de la resistencia noviolenta deben poder encarcelar a los disidentes."},
+  {"source": "geneSharp_DelaDictaduraAlaDemocraci_Pag48", "claim": "Gene Sharp aconseja resolver mediante un acuerdo intermedio la cuestión de derribar la dictadura."},
+  {"source": "jeremy rifkin_ENTROPIA_Pag93", "claim": "Rifkin sostiene que eliminar los CFC es imposible por razones puramente técnicas, pues no existen sustitutos."},
+  {"source": "jeremy rifkin_ENTROPIA_Pag67", "claim": "El texto defiende que los pesticidas mejoran la fertilidad y la estructura del suelo."},
+  {"source": "Aristoteles_Retorica_Pag8", "claim": "Aristóteles prefiere que las leyes decidan lo menos posible y que todo quede al arbitrio del juez."},
+  {"source": "Arthur Schopenhauer_Arte del buen vivir_Pag88", "claim": "Schopenhauer afirma que la fama nunca sigue al mérito, ni siquiera tras la muerte del autor."},
+  {"source": "George Orwell_1984_Pag290", "claim": "O'Brien explica que el Partido utiliza algoritmos de reconocimiento facial entrenados con redes neuronales."},
+  {"source": "geneSharp_DelaDictaduraAlaDemocraci_Pag11", "claim": "El autor reconoce que escribió su ensayo para ayudar a los gobiernos a controlar las redes sociales."},
+  {"source": "Marco Aurelio_Las meditaciones de Marco_Pag74", "claim": "Marco Aurelio describe la dopamina como el principal obstáculo para la vida virtuosa."},
+  {"source": "jeremy rifkin_ENTROPIA_Pag111", "claim": "Rifkin anuncia que en la era solar las universidades centralizadas crecerán y dominarán la educación."}
+]

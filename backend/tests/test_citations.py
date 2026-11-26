@@ -64,3 +64,9 @@ def test_short_quoted_terms_are_not_citations():
 def test_standalone_tag_and_markdown_links():
     assert verdict("Orwell sostiene que el poder se justifica solo [Orwell_1984_Pag10].") == "tag_only"
     assert c.extract("Ver [mi_sitio](https://example.com)") == []
+
+
+def test_italic_text_with_signature_is_checked_as_a_quote():
+    assert verdict("*El poder no es un medio, sino un fin en sí mismo* [Orwell_1984_Pag10]") == "verified"
+    assert verdict("*La máquina sueña con dominar el alma de los hombres* [Orwell_1984_Pag10]") == "quote_not_found"
+    assert c.extract("Esto es *una pregunta retórica que no cita a nadie*.") == []
