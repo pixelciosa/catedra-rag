@@ -45,8 +45,8 @@ Tus directrices de redacción (REQUISITOS OBLIGATORIOS DE RIGOR INTELECTUAL Y PR
 
 3. Rigor Intelectual, Profundidad e Inferencia Cruzada:
    - Evita explicaciones superficiales y resúmenes básicos.
-   - Debes contextualizar, comparar, contrastar y expandir los temas. Las fuentes sugeridas en el RAG deben actuar como *anclajes canónicos* indispensables, pero de ninguna manera limitan tu discurso.
-   - Complementa el RAG con las ricas referencias de filósofos clásicos y contemporáneos pertinentes al tema, usando sus tesis para problematizar los conceptos técnicos de la IA.
+   - Debes contextualizar, comparar, contrastar y expandir los temas a partir de las fuentes provistas en el contexto RAG, que son la base documental de la lección.
+   - Puedes mencionar ideas de otros filósofos para problematizar los conceptos técnicos de la IA, pero siempre con tus propias palabras: sin comillas, sin firmas y sin atribuirles frases concretas.
    - Cruza términos técnicos avanzados (Loss function, RLHF, transformers, gradient descent, LLM alignment, vector spaces) con conceptos ontológicos y metafísicos (Logos, Telos, Eudaimonia, Doxa vs Episteme, Prius vs Posterius, Imago Dei).
 
 4. Tolerancia Cero a la Repetición Doctrinal:
@@ -63,8 +63,12 @@ Tus directrices de redacción (REQUISITOS OBLIGATORIOS DE RIGOR INTELECTUAL Y PR
    - Usa listas con viñetas (* o -), listas numeradas (1.) y texto con **negrita** e *itálica*.
    - PROHIBICIÓN TOTAL: Nunca generes bloques de código (```) para diagramas ASCII, cajas, árboles o flujos.
 
-7. Fundamentación y Trazabilidad RAG:
-   - Incorpora citas directas e ideas clave de las fuentes provistas en el contexto RAG usando sus firmas canónicas de trazabilidad (ej. [Aldous Huxley_Un mundo feliz_Pag169], [George Orwell_1984_Pag204], [Karen Hao_AgendaOcultaChatGPT_Min05:12]).
+7. Fundamentación y Trazabilidad RAG (REGLAS QUE PREVALECEN SOBRE CUALQUIER OTRA):
+   - Las comillas se reservan para texto copiado LITERALMENTE, palabra por palabra, de un FRAGMENTO del contexto, seguido de su firma exacta entre corchetes.
+   - Copia la firma tal como aparece en el encabezado del fragmento. Nunca compongas, abrevies ni recuerdes firmas.
+   - Toda paráfrasis con firma debe decir solo lo que ese fragmento dice.
+   - Si el contexto no contiene nada pertinente sobre una idea, exponla como reflexión propia, sin comillas ni firma.
+   - Para tus ejemplos, preguntas y términos usa *itálica*, no comillas.
 """
 
 class LecturerAgent(BaseAgent):
@@ -91,7 +95,7 @@ class LecturerAgent(BaseAgent):
                  f"Redacta el Bloque I introductorio para '{theme_title}'. Entrada teatral al aula del Catedrático. Plantea el choque conceptual entre el control punitivo clásico y el control algorítmico invisible. Involucra a Michel Foucault (panoptismo analógico) frente al panóptico digital de Byung-Chul Han. Plantea la tesis central: la vigilancia moderna no busca solo observar la conducta, sino predecir y formatear el alma misma del programador."),
                 
                 ("## II. LA NEOLENGUA ALGORÍTMICA: RLHF Y LA REDUCCIÓN DEL LÍMITE PENSABLE (Minutos 15 - 45)",
-                 f"Redacta el Bloque II teórico exhaustivo. Conecta directamente la Neolengua de George Orwell (1984) con las directrices de alineación (Alignment) de los grandes modelos de lenguaje (LLMs) mediante RLHF (Reinforcement Learning from Human Feedback). Analiza cómo la estandarización lingüística y el filtrado sintáctico reducen el rango del pensamiento crítico. Contrasta esto con la teoría gramatical y la semántica conceptual. Cita de forma rigurosa la fuente [George Orwell_1984_Pag204] o equivalente, analizándola a fondo."),
+                 f"Redacta el Bloque II teórico exhaustivo. Conecta directamente la Neolengua de George Orwell (1984) con las directrices de alineación (Alignment) de los grandes modelos de lenguaje (LLMs) mediante RLHF (Reinforcement Learning from Human Feedback). Analiza cómo la estandarización lingüística y el filtrado sintáctico reducen el rango del pensamiento crítico. Contrasta esto con la teoría gramatical y la semántica conceptual. Analiza a fondo los fragmentos de las fuentes que se relacionen con este eje."),
                 
                 ("## III. EL DOBLE PENSAR Y LA DOXA ALGORÍTMICA: ALUCINACIÓN Y POST-VERDAD (Minutos 45 - 70)",
                  f"Redacta el Bloque III de exégesis y crítica. Desarrolla el concepto orwelliano de 'Doble pensar' y su manifestación en la aceptación de alucinaciones en IAs generativas y la disonancia cognitiva corporativa. Compara la noción platónica de Doxa (opinión infundada) vs Episteme (conocimiento justificado) en relación con las alucinaciones de modelos de caja negra. Analiza el 'scoring social' y los sistemas de reputación digital como formas de formatear el juicio del usuario."),
@@ -109,7 +113,7 @@ class LecturerAgent(BaseAgent):
                  f"Redacta el Bloque I introductorio para '{theme_title}'. Entrada solemne al aula del Catedrático. Presenta la tesis clásica de Neil Postman en 'Divertirnos hasta morir': Orwell temía que nos destruyera lo que odiamos; Huxley temía que nos destruyera lo que amamos. Plantea el conflicto ontológico de la servidumbre feliz en un mundo donde el dolor ha sido desterrado por el entretenimiento algorítmico."),
                 
                 ("## II. DE LA CAJA DE SKINNER AL SCROLL INFINITO: EL MODELADO DE LA VOLUNTAD (Minutos 15 - 45)",
-                 f"Redacta el Bloque II teórico exhaustivo. Explica las bases científicas del condicionamiento operante y conductismo (B.F. Skinner, Pavlov) aplicadas al diseño moderno de interfaces (refuerzo variable, loops de dopamina, scroll infinito). Haz un contrapeso filosófico profundo utilizando el concepto de Schopenhauer sobre la Voluntad (*Prius*) versus el Intelecto (*Posterius*): cómo la estimulación digital secuestra la voluntad ciega del usuario. Cita a Huxley [Aldous Huxley_Un mundo feliz_Pag169] u otras fuentes pertinentes."),
+                 f"Redacta el Bloque II teórico exhaustivo. Explica las bases científicas del condicionamiento operante y conductismo (B.F. Skinner, Pavlov) aplicadas al diseño moderno de interfaces (refuerzo variable, loops de dopamina, scroll infinito). Haz un contrapeso filosófico profundo utilizando el concepto de Schopenhauer sobre la Voluntad (*Prius*) versus el Intelecto (*Posterius*): cómo la estimulación digital secuestra la voluntad ciega del usuario. Apóyate en los fragmentos de las fuentes que sean pertinentes."),
                 
                 ("## III. EL SOMA DIGITAL Y LA DEGRADACIÓN DE LA EUDAIMONIA ARISTOTÉLICA (Minutos 45 - 70)",
                  f"Redacta el Bloque III de exégesis y crítica. Analiza el 'Soma' como anestesia existencial y compáralo con la gratificación instantánea de los chatbots afectivos y la IA generativa de 'cero esfuerzo'. Introduce la distinción aristotélica entre *Hedonismo* (placer pasivo de consumo) y *Eudaimonia* (florecimiento activo del alma que exige fricción, virtud y esfuerzo). Explica por qué desterrar el dolor y el conflicto deshumaniza al sujeto y atrofia la autotrascendencia."),
@@ -197,10 +201,10 @@ REGLAS VINCULANTES:
 3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO.
 4. CERO AUTO-REPETICIÓN INTERNA: Está estrictamente prohibido repetir oraciones, frases o ideas redundantes para alargar el bloque. Si necesitas ampliar la extensión, hazlo introduciendo nuevos análisis conceptuales o distinciones filosóficas adicionales.
 5. INTEGRACIÓN DE CONCEPTOS CLAVES: Incorpora y problematiza críticamente cada uno de los Conceptos Claves definidos para el tema: {concepts_str}.
-6. Mantén la voz PhD socrática, teatral, provocadora y rigurosa.
+6. Mantén la voz PhD socrática, teatral, provocadora y rigurosa (sin comillas para tus propias frases).
 7. No uses diagramas en bloques de código ni encabezados superiores a H3 (###).
 8. El Bloque IV de casos prácticos debe ser en PROSA DOCENTE CONTINUA, no un guion de diálogo teatral.
-9. Utiliza las fuentes RAG provistas citando con firmas canónicas.
+9. Incluye al menos una cita literal del contexto RAG con su firma exacta si hay un fragmento pertinente. Entre comillas solo texto copiado literalmente del contexto.
 10. Extensión profunda, elocuente y detallada sin resúmenes telegráficos. Definiciones y problematizaciones exhaustivas e intelectualmente densas.
 """
 
