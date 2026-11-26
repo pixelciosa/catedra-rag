@@ -11,6 +11,12 @@ from app.services.embeddings import E5Embedder, MiniLMEmbedder
 COLLECTIONS = {"minilm": "catedra_knowledge_base", "e5": "catedra_knowledge_base_e5"}
 
 
+def passage_text(document: str, metadata: Dict[str, Any]) -> str:
+    """Texto que se vectoriza: el fragmento precedido de autor y obra, que el texto rara vez menciona."""
+    header = ". ".join(v for v in (metadata.get("author"), metadata.get("title")) if v)
+    return f"{header}. {document}" if header else document
+
+
 class RAGService:
     """Servicio central de indexación vectorial ChromaDB y recuperación semántica con trazabilidad."""
 
@@ -64,7 +70,7 @@ class RAGService:
             ids=ids,
             documents=documents,
             metadatas=metadatas,
-            embeddings=self.embedder.embed_passages(documents)
+            embeddings=self.embedder.embed_passages([passage_text(d, m) for d, m in zip(documents, metadatas)])
         )
 
     def search(self, query_text: str, n_results: int = 5, author_filter: Optional[str] = None) -> List[Dict[str, Any]]:

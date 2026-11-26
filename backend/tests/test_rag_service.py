@@ -2,7 +2,7 @@ import pytest
 
 from app.config import settings
 from app.services.embeddings import E5Embedder
-from app.services.rag_service import COLLECTIONS, RAGService
+from app.services.rag_service import COLLECTIONS, RAGService, passage_text
 
 
 class FakeEmbedder:
@@ -41,3 +41,8 @@ def test_e5_matches_spanish_paraphrase():
     query = model.embed_query("los plaguicidas matan la vida de la tierra")
     dot = lambda a, b: sum(x * y for x, y in zip(a, b))
     assert dot(query, related) > dot(query, other) + 0.05
+
+
+def test_passage_text_includes_author_and_work_without_changing_the_stored_document():
+    assert passage_text("Texto.", {"author": "Marco Aurelio", "title": "Meditaciones"}) == "Marco Aurelio. Meditaciones. Texto."
+    assert passage_text("Texto.", {}) == "Texto."
