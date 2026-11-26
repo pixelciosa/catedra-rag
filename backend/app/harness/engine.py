@@ -8,7 +8,8 @@ from app.services import telemetry
 from app.agents.lecturer import LecturerAgent
 from app.agents.editor import EditorAgent
 from app.agents.fact_checker import FactCheckerAgent, ParaphraseJudgeAgent
-from app.harness.repair import repair_paragraphs
+from app.harness.repair import repair_paragraphs, repair_repeated_quotes
+from app.services.citations import unacknowledged_repeats
 from app.agents.versioner import VersionerAgent
 from app.agents.knowledge_mgr import KnowledgeManagerAgent
 from app.harness.linter import MarkdownLinter
@@ -105,16 +106,18 @@ class HarnessEngine:
             if is_valid:
                 format_passed = True
                 await notify("FORMAT_SUCCESS", "✅ Formato conforme (Encabezados H1-H3 válidos, cero diagramas en código).")
-            elif any(v["code"] == "ERR_DEGENERATE_TEXT" for v in violations):
-                # Reescribir la lección entera no la recupera: queda sin certificar.
+            elif any(v["code"] in MarkdownLinter.STRUCTURE_CODES | {"ERR_DEGENERATE_TEXT"} for v in violations):
+                # Reescribir la lección entera no lo recupera (y puede truncarla): queda sin certificar.
                 break
+            elif all(v["code"] == "ERR_REPEATED_CITATION" for v in violations):
+                break  # se corrigen párrafo a párrafo después de auditar las citas
             else:
                 summary = MarkdownLinter.get_summary_report(violations)
                 await notify("FORMAT_RETRY", f"⚠️ Infracciones de formato detectadas. Invocando Agente Editor...")
                 current_draft = await self.editor.fix_format_violations(current_draft, summary)
 
-        if not format_passed:
-            await notify("FORMAT_ERROR", "❌ No se pudo corregir el formato tras 3 intentos. Se requiere intervención.")
+        async def rewrite(prompt: str) -> str:
+            return await self.fact_checker.rewrite_paragraph(prompt, rag_context)
 
         # 4. Bucle de Veracidad y Citas (Auditor + Fact-Checker)
         fact_passed = False
@@ -136,10 +139,24 @@ class HarnessEngine:
             elif fact_attempts < self.max_retries:
                 await notify("FACT_RETRY", f"⚠️ Citas rechazadas. El Fact-Checker reescribe los párrafos afectados...")
 
-                async def rewrite(prompt: str) -> str:
-                    return await self.fact_checker.rewrite_paragraph(prompt, rag_context)
-
                 current_draft = await repair_paragraphs(current_draft, citation_results, rewrite)
+
+        # Citas repetidas: se revisan al final porque la corrección de citas puede introducirlas.
+        audited_draft = current_draft
+        for _ in range(self.max_retries):
+            repeats = unacknowledged_repeats(current_draft)
+            if not repeats:
+                break
+            await notify("FORMAT_RETRY", f"⚠️ {len(repeats)} citas repetidas. Se reescriben los párrafos afectados...")
+            current_draft = await repair_repeated_quotes(current_draft, repeats, rewrite)
+        if current_draft != audited_draft:
+            fact_passed, citation_results, fact_summary = await CitationAuditor.audit_with_paraphrases(
+                current_draft, self.judge.generate_response)
+
+        # El veredicto de formato corresponde al texto que se guarda.
+        format_passed, violations = MarkdownLinter.validate(current_draft)
+        if not format_passed:
+            await notify("FORMAT_ERROR", "❌ El borrador no supera la validación de formato. Se requiere intervención.")
 
         # 5. Guardar borrador final en lessons/drafts/ y sus metadatos de validación
         from app.services.metadata import save_topic_metadata

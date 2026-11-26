@@ -1,6 +1,8 @@
 import re
 from typing import Optional, AsyncGenerator, List, Dict, Tuple
 from app.agents.base import BaseAgent
+from app.harness.linter import BLOCK_NUMBER_RE
+from app.services import citations
 from app.services.degeneration import MAX_DEGENERATE_SHARE, degenerate_share
 
 MODULE_MAPPING = {
@@ -21,6 +23,23 @@ MODULE_MAPPING = {
     15: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir"),
     16: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir")
 }
+
+def cut_at_foreign_block(block_text: str) -> str:
+    """Descarta lo que el modelo escriba a partir de un bloque '##' distinto del primero."""
+    kept, current = [], None
+    for line in block_text.splitlines():
+        if line.strip().startswith("## "):
+            number = BLOCK_NUMBER_RE.match(line.strip())
+            number = number.group(1) if number else line.strip()
+            if current is None:
+                current = number
+            elif number == current:
+                continue  # encabezado propio repetido
+            else:
+                break
+        kept.append(line)
+    return "\n".join(kept).strip()
+
 
 LECTURER_SYSTEM_PROMPT = """Eres el Agente Catedrático de Cátedra-AI-Lesson-Engine. Tu perfil es el de un distinguido Profesor Universitario PhD, con formación profunda en filosofía clásica y cristiana (Sócrates, Platón, Aristóteles, Boecio, Mounier, Marco Aurelio, Schopenhauer, Agustín de Hipona) y una vasta experiencia práctica como Científico de Datos y Arquitecto de Inteligencia Artificial.
 
@@ -52,6 +71,7 @@ Tus directrices de redacción (REQUISITOS OBLIGATORIOS DE RIGOR INTELECTUAL Y PR
 
 4. Tolerancia Cero a la Repetición Doctrinal:
    - PROHIBIDO repetir las mismas citas, paráfrasis o ideas en diferentes bloques de la lección.
+   - Única excepción para una cita: volver sobre ella diciéndolo expresamente (*como ya citamos*, *volvamos a la cita de...*).
    - Cada bloque debe tener una trayectoria intelectual distinta y un desarrollo temático único. No des vueltas sobre los mismos 2 o 3 puntos básicos. Desarrolla ejemplos, situaciones hipotéticas complejas y contrapuntos académicos.
 
 5. Estilo del Debate y Casos Prácticos (PROHIBICIÓN DE LIBRETOS TEATRALES LARGOS):
@@ -178,6 +198,9 @@ class LecturerAgent(BaseAgent):
                     progress_callback(f"Catedrático redactando: {block_header}...")
 
             previous_text = "\n\n".join(full_blocks)
+            used_quotes = "\n".join(
+                f"- {c.quote}" for c in citations.extract(previous_text) if c.quote) or "(ninguna)"
+            other_blocks = "\n".join(f"- {h}" for h, _ in block_plan if h != block_header)
             prompt = f"""Estamos redactando secuencialmente la lección universitaria magistral de 90 minutos para:
 TEMA {theme_number}: {theme_title}
 {mod_label}: {mod_name}
@@ -190,6 +213,12 @@ CONTENIDO YA REDACTADO PREVIAMENTE EN ESTA LECCIÓN (PROHIBIDO REPETIR O RE-PARA
 {previous_text}
 === FIN CONTENIDO PREVIO ===
 
+CITAS YA USADAS:
+{used_quotes}
+
+OTROS BLOQUES DE LA LECCIÓN (se redactan aparte: no los escribas ni adelantes sus casos o su conclusión):
+{other_blocks}
+
 SECCIÓN ESPECÍFICA A REDACTAR AHORA:
 {block_header}
 
@@ -199,7 +228,7 @@ INSTRUCCIONES DE ESTA SECCIÓN (REQUISITO MÁXIMO DE RIGOR INTELECTUAL Y PROFUND
 REGLAS VINCULANTES:
 1. Redacta ÚNICAMENTE esta sección comenzando con '{block_header}'.
 2. CONTINUIDAD DE EXPOSICIÓN: Conéctate con el bloque anterior de manera natural, pero avanza la tesis doctrinal.
-3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO.
+3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO. Si necesitas volver sobre una de las CITAS YA USADAS, dilo expresamente al presentarla (*como ya citamos*, *volvamos a la cita de...*).
 4. CERO AUTO-REPETICIÓN INTERNA: Está estrictamente prohibido repetir oraciones, frases o ideas redundantes para alargar el bloque. Si necesitas ampliar la extensión, hazlo introduciendo nuevos análisis conceptuales o distinciones filosóficas adicionales.
 5. INTEGRACIÓN DE CONCEPTOS CLAVES: Incorpora y problematiza críticamente cada uno de los Conceptos Claves definidos para el tema: {concepts_str}.
 6. Mantén la voz PhD socrática, teatral, provocadora y rigurosa (sin comillas para tus propias frases).
@@ -228,6 +257,7 @@ REGLAS VINCULANTES:
             cleaned_block = "\n".join(cleaned_lines).strip()
             if not cleaned_block.startswith("## "):
                 cleaned_block = f"{block_header}\n\n{cleaned_block}"
+            cleaned_block = cut_at_foreign_block(cleaned_block)
             
             # Aplicar pulido estilístico por bloque de forma individual para mantener máxima calidad y extensión
             if editor:

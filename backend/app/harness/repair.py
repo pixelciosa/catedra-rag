@@ -1,5 +1,8 @@
 """Corrección dirigida: solo se reescriben los párrafos con citas rechazadas."""
+import re
 from typing import Any, Awaitable, Callable, Dict, List
+
+from app.services.citations import Citation
 
 Rewrite = Callable[[str], Awaitable[str]]
 
@@ -17,6 +20,45 @@ CITAS RECHAZADAS:
 
 PÁRRAFO:
 {paragraph}"""
+
+
+REPEAT_PROMPT = """El FRAGMENTO de una lección vuelve a usar una cita que ya apareció antes, sin decirlo.
+
+Reescríbelo eligiendo una opción:
+a) conservar la cita y su firma, presentándola expresamente como repetida (por ejemplo: «Volvamos a la cita que ya leímos»); o
+b) quitar la cita y su firma, y desarrollar la idea con tus propias palabras, sin comillas.
+
+No añadas otras citas, firmas ni encabezados. Conserva el resto del texto, su extensión y su tono.
+Devuelve únicamente el fragmento reescrito.
+
+CITA REPETIDA:
+{quote}
+
+FRAGMENTO:
+{fragment}"""
+
+
+async def repair_repeated_quotes(text: str, repeats: List[Citation], rewrite: Rewrite) -> str:
+    """Reescribe cada cita repetida junto con el párrafo que la presenta."""
+    # De atrás hacia delante: los cambios no desplazan las citas pendientes.
+    limit = len(text)
+    for repeat in sorted(repeats, key=lambda r: -r.start):
+        start = text.rfind("\n\n", 0, repeat.start) + 2 if "\n\n" in text[:repeat.start] else 0
+        if repeat.start - start < 40 and start >= 2:
+            previous = text.rfind("\n\n", 0, start - 2) + 2 if "\n\n" in text[:start - 2] else 0
+            if not text[previous:].startswith("#"):
+                start = previous
+        end = text.find("\n\n", repeat.end)
+        end = len(text) if end < 0 else end
+        if end > limit:  # dos repeticiones en el mismo fragmento: ya se reescribió
+            continue
+        fragment = text[start:end]
+        answer = (await rewrite(REPEAT_PROMPT.format(quote=repeat.quote, fragment=fragment))).strip()
+        # Un error del modelo, o una respuesta con encabezados, nunca reemplaza contenido.
+        if answer and not answer.startswith("[ERROR") and not re.search(r"(?m)^#", answer):
+            text = text[:start] + answer + text[end:]
+            limit = start
+    return text
 
 
 def fix_signatures(text: str, results: List[Dict[str, Any]]) -> str:
