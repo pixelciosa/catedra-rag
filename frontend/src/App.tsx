@@ -129,7 +129,8 @@ export default function App() {
 
   // Obtener estado dinámico del tema (seguro contra llaves numéricas/cadenas)
   const getTopicStatus = (topicNum: number): TopicStatus => {
-    const status = topicsStatusMap[topicNum] || topicsStatusMap[String(topicNum)];
+    // En JS las claves de un objeto son siempre strings: [5] y ["5"] leen lo mismo
+    const status = topicsStatusMap[topicNum];
     if (status) {
       return status;
     }
