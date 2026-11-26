@@ -4,7 +4,7 @@
 [![React](https://img.shields.io/badge/React-18.0+-61DAFB.svg?style=flat&logo=react)](https://reactjs.org)
 [![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF.svg?style=flat&logo=vite)](https://vitejs.dev)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG_Vector_Store-orange.svg?style=flat)](https://trychroma.com)
-[![NVIDIA NIM](https://img.shields.io/badge/NVIDIA_NIM-Gemma_31B-76B900.svg?style=flat&logo=nvidia)](https://build.nvidia.com)
+[![NVIDIA NIM](https://img.shields.io/badge/NVIDIA_NIM-API-76B900.svg?style=flat&logo=nvidia)](https://build.nvidia.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > **Plataforma de Ingeniería de Arnés y Orquestación Multi-Agente para la Generación, Validación Fáctica y Publicación Oficial de Lecciones Universitarias Magistrales (90 minutos) sobre Filosofía, Sociología y Ética de la Inteligencia Artificial.**
@@ -15,7 +15,7 @@
 
 **Cátedra-AI-Lesson-Engine** es un entorno interactivo y automatizado diseñado para redactar guiones magistrales de nivel doctorado (PhD). Cruza con rigor la metafísica clásica y cristiana (Sócrates, Platón, Aristóteles, Boecio, Mounier, Schopenhauer, Marco Aurelio) con la arquitectura computacional moderna (Transformers, Espacios Latentes, Funciones de Pérdida, Backpropagation, RLHF).
 
-El sistema se apoya en un **arnés determinista de validación (*Harness Engineering*)** con tolerancia cero a alucinaciones, garantizando que cada lección cumpla estrictamente con las fuentes documentales indexadas (PDFs y transcripciones de video con minutaje) y las reglas de formato editorial.
+El sistema se apoya en un **arnés de validación (*Harness Engineering*)**: un linter de formato y una auditoría que compara cada cita y firma con las fuentes indexadas (PDFs y transcripciones de video con minutaje). Una lección que no supera ambas no se puede publicar. Las mediciones de antes y después están en [docs/CASO_DE_ESTUDIO.md](docs/CASO_DE_ESTUDIO.md).
 
 ---
 
@@ -32,7 +32,7 @@ El sistema se apoya en un **arnés determinista de validación (*Harness Enginee
 ┌──────────────────┐         ┌───────────────────┐         ┌───────────────────┐
 │  1. Gestor de    │         │  2. Catedrático   │         │ 3. Editor         │
 │  Conocimiento    │◄───────►│  (Redactor PhD)   │◄───────►│    Estilístico    │
-│  (RAG ChromaDB)  │         │  (Gemma-31B NIM)  │         │  (Linter Formato) │
+│  (RAG ChromaDB)  │         │    (LLM en NIM)   │         │  (Linter Formato) │
 └──────────────────┘         └───────────────────┘         └───────────────────┘
                                        │
                                        ▼
@@ -52,7 +52,7 @@ El sistema se apoya en un **arnés determinista de validación (*Harness Enginee
 2. **Agente Gestor de Conocimiento (`KnowledgeManager`):** Ingesta, limpia, segmenta semánticamente y vectoriza libros PDF y transcripciones de YouTube generando firmas canónicas (ej. `[George Orwell_1984_Pag204]`, `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
 3. **Agente Catedrático (`LecturerAgent`):** Redacta el guion oral de 90 minutos (~12.000 a 20.000 caracteres) con voz docente solemne, dialéctica socrática e interpelación a los estudiantes.
 4. **Agente Editor Estilístico (`EditorAgent`):** Audita la jerarquía de encabezados (`H1-H3`), prohíbe diagramas ASCII en bloques de código y estructura la narrativa.
-5. **Agente Fact-Checker (`FactCheckerAgent`):** Contrasta cada cita entrecomillada contra los 4.042 fragmentos vectorizados en ChromaDB.
+5. **Agente Fact-Checker (`FactCheckerAgent`):** Reescribe los párrafos cuyas citas rechaza la auditoría; un revisor LLM evalúa las paráfrasis con firma.
 6. **Agente Versionador (`VersionerAgent`):** Gestiona el archivado oficial de versiones (`v1.0.0`, `v1.1.0`) en `/lessons/published/`, actualizando `CHANGELOG.md` y `MEMORIA.md`.
 
 ---
@@ -93,7 +93,7 @@ Cada lección generada sigue el estándar editorial unificado:
 ### 1. Prerrequisitos
 * **Python 3.10+**
 * **Node.js 18+** y **npm**
-* Clave de API de [NVIDIA NIM](https://build.nvidia.com) (gratuita para inferencia de modelos abiertos como Gemma / LLaMA).
+* Clave de API de [NVIDIA NIM](https://build.nvidia.com) y un modelo de chat disponible en su catálogo.
 
 ### 2. Clonar y Configurar Entorno
 ```bash
@@ -107,8 +107,11 @@ cp .env.example .env
 Edita `.env` y coloca tu API Key de NVIDIA:
 ```ini
 NVIDIA_API_KEY=nvapi-tuClaveAqui
-LLM_MODEL=google/gemma-4-31b-it
+# Cualquier modelo de chat del catálogo (Gemma 4 31B se retiró el 2026-11-24)
+LLM_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
 ```
+
+El corpus (PDFs con derechos de autor) y el índice no se incluyen en el repositorio: coloque sus fuentes en `knowledge_base/pdf/` y ejecute la ingestión (`POST /api/ingest`).
 
 ### 3. Backend (FastAPI & ChromaDB)
 ```bash
@@ -116,6 +119,12 @@ LLM_MODEL=google/gemma-4-31b-it
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
+
+# Modelo de embeddings multilingüe (487 MB, una sola vez)
+(cd backend && python -m scripts.download_embedding_model)
+
+# Solo si ya existía un índice creado con MiniLM
+(cd backend && python -m scripts.reindex)
 
 # Ejecutar servidor backend
 PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
@@ -135,28 +144,17 @@ Abre tu navegador en **[http://localhost:5173](http://localhost:5173)**.
 
 ## 🧪 Pruebas Automatizadas
 
-El proyecto incluye una suite de pruebas con `pytest` que audita el linter de formato, el parser de temas pre-aprobados, la auditoría fáctica y los endpoints REST:
+Pruebas con `pytest` del linter, el parser, la auditoría de citas, la reparación, la publicación, el cliente LLM, los embeddings y la API:
 
 ```bash
-PYTHONPATH=backend ./.venv/bin/python -m pytest backend/tests/ -v
+(cd backend && ../.venv/bin/python -m pytest)
 ```
 
-Resultado esperado:
-```
-backend/tests/test_api.py::test_api_health PASSED
-backend/tests/test_api.py::test_api_temario PASSED
-backend/tests/test_api.py::test_api_catalog PASSED
-backend/tests/test_api.py::test_api_preapproved PASSED
-backend/tests/test_api.py::test_api_active_lesson_7 PASSED
-backend/tests/test_api.py::test_api_validate_endpoint PASSED
-backend/tests/test_linter.py::test_valid_markdown_passes PASSED
-backend/tests/test_linter.py::test_forbidden_code_block_fails PASSED
-backend/tests/test_linter.py::test_invalid_header_depth_fails PASSED
-backend/tests/test_linter.py::test_missing_intro_fails PASSED
-backend/tests/test_preapproved_parser.py::test_parse_all_lessons PASSED
-backend/tests/test_preapproved_parser.py::test_topic_6_structure PASSED
+### Evaluaciones
 
-============================= 12 passed in 50s ==============================
+```bash
+(cd backend && ../.venv/bin/python -m evals.eval_retrieval mi_etiqueta)   # recuperación, sin LLM
+(cd backend && ../.venv/bin/python -m evals.run_lessons mi_etiqueta)      # 5 lecciones, usa la API
 ```
 
 ---

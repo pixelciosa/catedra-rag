@@ -52,9 +52,12 @@ La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la ma
 ## 2. Heurísticas de Validación Fáctica y Tolerancia Cero a Alucinaciones
 
 ### Regla 2.1: Verificación de Citas Directas
-* Toda frase entrecomillada atribuida a un autor (Sócrates, Platón, Aristóteles, Boecio, Orwell, Huxley, Schopenhauer, Salbuchi, Gene Sharp, Jeremy Rifkin, Darrell Huff, Karen Hao, Yann LeCun, etc.) debe someterse a una búsqueda de concordancia semántica y textual en `/knowledge_base/index/`.
-* **Umbral de Similitud Mínimo:** 0.82 (Cosine Similarity) contra el corpus de la base de conocimiento local o registro fidedigno en internet.
-* Si una cita no alcanza el umbral de concordancia con la obra original, el Fact-Checker la marcará como `CITATION_HALLUCINATION_RISK`.
+* Toda frase entrecomillada de 6 palabras o más, sea cual sea su autor, debe aparecer literalmente en alguna fuente de `/knowledge_base/` (se toleran artefactos de extracción de PDF y erratas mínimas).
+* La firma que acompaña a una cita debe existir y corresponder a la página o minuto donde está el texto.
+* Una firma sin comillas (paráfrasis) la evalúa un revisor LLM contra el texto de esa fuente; sin veredicto legible, se rechaza.
+* La lección necesita al menos `MIN_VERIFIED_CITATIONS` citas o paráfrasis verificadas. No se consulta Internet.
+* Los párrafos con citas rechazadas se reescriben (hasta 3 intentos). La publicación se bloquea si queda alguna.
+* **Límites conocidos:** no se detectan atribuciones sin comillas ni firma, ni citas en cursiva o de menos de 6 palabras.
 
 ### Regla 2.2: Trazabilidad Obligatoria de Fuentes
 * Cada concepto o cita extraída de la base documental debe llevar insertada su firma canónica estandarizada:

@@ -32,15 +32,15 @@ El sistema está estructurado para operar de manera desacoplada, reproducible y 
 │
 ├── logs/                          # Registros de auditoría, trazas del arnés y métricas
 │   ├── harness_runs.log           # Bitácora de ejecuciones y reintentos del arnés
-│   └── fact_checks.log            # Reportes de contrastación fáctica de citas
+│   ├── llm_calls.jsonl            # Tokens, latencia y costo de cada llamada al LLM
+│   └── harness_metrics.jsonl      # Totales por lección
 │
 ├── config/                        # Archivos de configuración runtime
-│   ├── harness_config.json        # Umbrales de similitud, timeouts y límites de reintento
-│   └── prompts/                   # Plantillas maestras de prompts por agente
+│   └── harness_config.json        # Configuración de referencia (el código usa .env y config.py)
 │
 ├── backend/                       # Motor FastAPI, Ingestión, RAG y Agentes
 │   ├── app/
-│   │   ├── main.py                # Servidor FastAPI y endpoints REST/SSE
+│   │   ├── main.py                # Servidor FastAPI y endpoints REST
 │   │   ├── config.py              # Gestión de configuraciones y .env
 │   │   ├── agents/                # Implementación de los 5 agentes + Orquestador
 │   │   │   ├── base.py            # Clase base abstracta de agente y cliente NVIDIA NIM
@@ -53,20 +53,20 @@ El sistema está estructurado para operar de manera desacoplada, reproducible y 
 │   │   ├── harness/               # Motor de validación y control de bucles
 │   │   │   ├── engine.py          # Bucle de validación determinista (Retry Loop 1..3)
 │   │   │   ├── linter.py          # Validador de formato y restricciones Markdown
-│   │   │   └── auditor.py         # Módulo de verificación de citas contra RAG y Web
+│   │   │   ├── auditor.py         # Verificación de citas y paráfrasis contra el corpus
+│   │   │   └── repair.py          # Reescritura de los párrafos con citas rechazadas
 │   │   └── services/              # Servicios auxiliares
 │   │       ├── rag_service.py     # Cliente ChromaDB y búsqueda semántica
+│   │       ├── embeddings.py      # e5 multilingüe (ONNX) o MiniLM
+│   │       ├── citations.py       # Extracción y comparación léxica de citas
+│   │       ├── telemetry.py       # Registro de tokens, latencia y costo
 │   │       ├── youtube_parser.py  # Extracción y limpieza de subtítulos de YouTube
 │   │       └── pdf_extractor.py   # Extracción de texto y metadatos de PDFs
 │   ├── Dockerfile                 # Contenedor backend Python 3.11
 │   └── requirements.txt           # Dependencias de backend
 │
 └── frontend/                      # Aplicación Web React + Vite + TypeScript
-    ├── src/
-    │   ├── components/            # Editor Markdown dual, visualizador de diffs, monitor de agentes
-    │   ├── hooks/                 # Hooks para conexión SSE y streaming
-    │   ├── services/              # Cliente API para backend
-    │   └── styles/                # Sistema de diseño (Dark Theme universitario)
+    ├── src/                       # Aplicación React (App.tsx, main.tsx, index.css)
     ├── Dockerfile                 # Contenedor frontend Nginx / Vite SPA
     └── package.json               # Dependencias de frontend
 ```
@@ -113,7 +113,7 @@ stateDiagram-v2
 4. **`DRAFTING`**: El Agente Catedrático redacta el guion completo de 90 minutos usando RAG y directrices pedagógicas.
 5. **`FORMAT_AUDITING`**: El validador sintáctico del arnés comprueba el cumplimiento estricto de encabezados `#`, `##`, `###`, listas y ausencia de diagramas en bloques de código.
 6. **`FORMAT_FIXING`**: El Agente Editor Estilístico corrige las secciones no conformes (bucle de hasta 3 iteraciones).
-7. **`FACT_CHECKING`**: El Agente Fact-Checker audita cada cita y aseveración contra `/knowledge_base/` e Internet.
+7. **`FACT_CHECKING`**: El arnés compara cada cita textual y firma con el texto de `/knowledge_base/` y un revisor LLM evalúa las paráfrasis con firma. No se consulta Internet.
 8. **`CITATION_FIXING`**: Corrección de citas apócrifas o sin sustento documental (bucle de hasta 3 iteraciones).
 9. **`USER_REVIEW`**: El usuario inspecciona el borrador en la interfaz web con el visor de citas y panel de diffs.
 10. **`APPROVED_VERSIONING`**: El Agente Versionador calcula el incremento semántico (`v1.0.0`, `v1.1.0`), genera el archivo en `/lessons/published/` y actualiza `CHANGELOG.md` y `MEMORIA.md`.
@@ -126,4 +126,4 @@ stateDiagram-v2
 ### Comunicación Inter-Agentes y Orquestación:
 * **Entrada Principal:** Petición en lenguaje natural desde la interfaz de usuario dirigida al **Agente Orquestador**.
 * **Protocolo Interno:** Invocación modular asíncrona mediante mensajes tipados con esquemas Pydantic (`LessonDraft`, `FormatAuditResult`, `FactCheckReport`, `VersionMetadata`).
-* **Streaming hacia Frontend:** Server-Sent Events (SSE) en `/api/lessons/generate/stream` para renderizar el texto en vivo a medida que el Catedrático genera el guion y el arnés reporta el progreso de cada chequeo.
+* **Generación:** `/api/lessons/generate` responde cuando la lección termina. No hay streaming hacia el frontend.

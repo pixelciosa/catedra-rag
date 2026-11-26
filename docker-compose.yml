@@ -14,6 +14,7 @@ services:
       - ./lessons:/app/lessons
       - ./logs:/app/logs
       - ./config:/app/config
+      - ${HOME}/.cache/catedra:/root/.cache/catedra:ro
       - ./TEMARIO.md:/app/TEMARIO.md
       - ./SOURCES_CATALOG.md:/app/SOURCES_CATALOG.md
       - ./CHANGELOG.md:/app/CHANGELOG.md

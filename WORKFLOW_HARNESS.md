@@ -89,7 +89,7 @@ Para evitar bucles infinitos y minimizar el consumo innecesario de tokens, el ar
 * **Mecanismo:**
   1. El Fact-Checker genera un reporte detallando: cita detectada, autor atribuido y contexto auténtico sugerido del corpus.
   2. Se invoca al **Agente Catedrático / Fact-Checker** para reescribir los párrafos afectados con referencias verídicas del catálogo.
-  3. El texto resultante pasa nuevamente por la Compuerta de Formato y luego por el Fact-Checker.
+  3. El texto resultante vuelve a la auditoría de citas. El formato se valida de nuevo al publicar.
 * **Límite:** Máximo **3 intentos**.
 
 ---

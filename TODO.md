@@ -27,7 +27,7 @@
 - [x] Implementar extractor y auditor de lecciones pre-aprobadas (`preapproved_parser.py`).
 
 ## Fase 3: Backend FastAPI y Frontend Web Dockerizado
-- [x] Crear backend FastAPI con endpoints REST y SSE para streaming (`main.py`).
+- [x] Crear backend FastAPI con endpoints REST (`main.py`). El streaming SSE no está implementado.
 - [x] Crear frontend en React/Vite con modo oscuro universitario y editor Markdown dual interactivo (`App.tsx`, `index.css`).
 - [x] Implementar interfaz de carga de fuentes y consola de auditoría del arnés en tiempo real.
 - [x] Implementar prepopulación automática y navegación por Temas 1 a 6 con insignias y reportes de auditoría.
