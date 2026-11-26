@@ -71,3 +71,16 @@ def test_paraphrase_review_uses_the_judge_and_fails_closed(answer, expected):
     assert results[1]["status"] == expected
     assert ok is (expected == "PASS")
     assert "no es un medio" in seen[0]  # el juez recibe el texto de la página citada
+
+
+def test_pending_paraphrases_count_toward_the_minimum_until_reviewed(monkeypatch):
+    monkeypatch.setattr(settings, "MIN_VERIFIED_CITATIONS", 2)
+    ok, results, _ = audit(f"{GOOD}\n\nEl poder se busca por sí mismo [Orwell_1984_Pag10].")
+    assert ok and [r["status"] for r in results] == ["PASS", "REVIEW"]
+
+
+def test_claim_is_the_whole_sentence_around_the_signature():
+    text = ("Otra idea. El poder [Orwell_1984_Pag10] se busca como un fin [Huxley_Mundo_Pag5]. "
+            "Algo distinto.")
+    _, results, _ = audit(text)
+    assert [r["claim"] for r in results] == ["El poder se busca como un fin."] * 2

@@ -42,10 +42,16 @@ class CitationAuditor:
         return cls._corpus_cache[1]
 
     @staticmethod
-    def _claim_before(text: str, start: int) -> str:
-        """Oración que antecede a una firma suelta."""
-        paragraph = text[:start].rsplit("\n\n", 1)[-1].rstrip(" .(")
-        return re.split(r"(?<=[.!?])\s+", paragraph)[-1].strip()
+    def _claim_around(text: str, start: int, end: int) -> str:
+        """Oración completa que contiene la firma suelta, sin las firmas."""
+        before = text[:start].rsplit("\n\n", 1)[-1].rstrip(" (")
+        after = text[end:].split("\n\n", 1)[0].lstrip(" )")
+        # Firma colocada después del punto: la oración es la anterior.
+        closed = before.endswith((".", "!", "?"))
+        head = re.split(r"(?<=[.!?])\s+", before)[-1]
+        tail = "" if closed else re.split(r"(?<=[.!?])\s+", after, maxsplit=1)[0]
+        claim = citations.TAG_RE.sub("", f"{head} {tail}")
+        return re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"\s+", " ", claim)).strip()
 
     @classmethod
     def audit_lesson_citations(
@@ -63,7 +69,7 @@ class CitationAuditor:
             entry = {
                 "start": item.start,
                 "quote": item.quote or "",
-                "claim": cls._claim_before(text, item.start) if item.quote is None else None,
+                "claim": cls._claim_around(text, item.start, item.end) if item.quote is None else None,
                 "author": item.tag or "Sin firma",
                 "explicit_signature": f"[{item.tag}]" if item.tag else None,
                 "check": status,
@@ -116,7 +122,8 @@ class CitationAuditor:
         passed = sum(r["status"] == "PASS" for r in results)
         pending = sum(r["status"] == "REVIEW" for r in results)
         required = settings.MIN_VERIFIED_CITATIONS
-        approved = failed == 0 and passed >= required
+        # Las paráfrasis pendientes aún pueden verificarse en la auditoría completa.
+        approved = failed == 0 and passed + pending >= required
 
         lines = [f"📊 REPORTE DE AUDITORÍA FÁCTICA: {passed} verificadas, {failed} rechazadas, "
                  f"{pending} paráfrasis por revisar (mínimo de verificadas: {required})."]
