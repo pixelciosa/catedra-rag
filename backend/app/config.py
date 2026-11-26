@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     LLM_PRICE_INPUT_PER_MTOK: Optional[float] = None
     LLM_PRICE_OUTPUT_PER_MTOK: Optional[float] = None
 
+    # Embeddings: "e5" (multilingüe) o "minilm" (por defecto de Chroma)
+    EMBEDDING_PROVIDER: str = "e5"
+    EMBEDDING_MODEL_DIR: Path = Path.home() / ".cache" / "catedra" / "multilingual-e5-small"
+
     # Harness
     MAX_RETRY_LOOPS: int = 3
     # Citas verificadas que necesita una lección para aprobar la auditoría

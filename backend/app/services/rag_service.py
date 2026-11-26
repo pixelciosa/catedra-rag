@@ -4,27 +4,39 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 import chromadb
 from chromadb.config import Settings as ChromaSettings
-from chromadb.utils import embedding_functions
 
 from app.config import settings
+from app.services.embeddings import E5Embedder, MiniLMEmbedder
+
+COLLECTIONS = {"minilm": "catedra_knowledge_base", "e5": "catedra_knowledge_base_e5"}
+
 
 class RAGService:
     """Servicio central de indexación vectorial ChromaDB y recuperación semántica con trazabilidad."""
-    
+
     def __init__(self):
         self.persist_dir = str(settings.INDEX_DIR)
         self.client = chromadb.PersistentClient(
             path=self.persist_dir,
             settings=ChromaSettings(anonymized_telemetry=False)
         )
-        # Función de embeddings por defecto de ChromaDB (ONNX / MiniLM ligera y sin dependencias pesadas)
-        self.embedding_fn = embedding_functions.DefaultEmbeddingFunction()
-        
+        self.provider = settings.EMBEDDING_PROVIDER
+        self._embedder = None
+        # Los vectores se calculan aquí: cada modelo tiene su propia colección.
         self.collection = self.client.get_or_create_collection(
-            name="catedra_knowledge_base",
-            embedding_function=self.embedding_fn,
+            name=COLLECTIONS[self.provider],
+            embedding_function=None,
             metadata={"hnsw:space": "cosine"}
-        )
+        ) if self.provider == "e5" else self.client.get_or_create_collection(
+            name=COLLECTIONS["minilm"], metadata={"hnsw:space": "cosine"})
+
+    @property
+    def embedder(self):
+        """Carga perezosa: la app arranca aunque el modelo aún no esté descargado."""
+        if self._embedder is None:
+            self._embedder = (E5Embedder(settings.EMBEDDING_MODEL_DIR) if self.provider == "e5"
+                              else MiniLMEmbedder())
+        return self._embedder
 
     def add_chunks(self, chunks: List[Dict[str, Any]]):
         """Agrega o actualiza fragmentos en la base vectorial con metadatos."""
@@ -48,11 +60,11 @@ class RAGService:
                 "source": str(chunk.get("source_file", chunk.get("video_url", "")))
             })
             
-        # ChromaDB calcula los embeddings automáticamente en lotes con su embedding_function
         self.collection.upsert(
             ids=ids,
             documents=documents,
-            metadatas=metadatas
+            metadatas=metadatas,
+            embeddings=self.embedder.embed_passages(documents)
         )
 
     def search(self, query_text: str, n_results: int = 5, author_filter: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -62,7 +74,7 @@ class RAGService:
             where_clause = {"author": author_filter}
             
         results = self.collection.query(
-            query_texts=[query_text],
+            query_embeddings=[self.embedder.embed_query(query_text)],
             n_results=n_results,
             where=where_clause
         )
