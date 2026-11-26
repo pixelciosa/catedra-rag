@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: catedra_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./knowledge_base:/app/knowledge_base
+      - ./lessons:/app/lessons
+      - ./logs:/app/logs
+      - ./config:/app/config
+      - ./TEMARIO.md:/app/TEMARIO.md
+      - ./SOURCES_CATALOG.md:/app/SOURCES_CATALOG.md
+      - ./CHANGELOG.md:/app/CHANGELOG.md
+      - ./MEMORIA.md:/app/MEMORIA.md
+      - ./backend/app:/app/app
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: catedra_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+networks:
+  default:
+    name: catedra_network

@@ -1,0 +1,39 @@
+import os
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Directorio raíz del proyecto
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(ROOT_DIR / ".env"),
+        extra="allow"
+    )
+
+    PROJECT_NAME: str = "Cátedra-AI-Lesson-Engine"
+    VERSION: str = "1.0.0"
+    
+    BASE_DIR: Path = ROOT_DIR
+    
+    # NVIDIA NIM LLM
+    NVIDIA_API_KEY: str = ""
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    LLM_MODEL: str = "google/gemma-4-31b-it"
+    
+    # Harness
+    MAX_RETRY_LOOPS: int = 3
+    MIN_CITATION_SIMILARITY: float = 0.82
+    
+    # Directorios
+    KNOWLEDGE_BASE_DIR: Path = ROOT_DIR / "knowledge_base"
+    PDF_DIR: Path = ROOT_DIR / "knowledge_base" / "pdf"
+    TRANSCRIPTS_DIR: Path = ROOT_DIR / "knowledge_base" / "transcripts"
+    INDEX_DIR: Path = ROOT_DIR / "knowledge_base" / "index"
+    LESSONS_DIR: Path = ROOT_DIR / "lessons"
+    DRAFTS_DIR: Path = ROOT_DIR / "lessons" / "drafts"
+    PUBLISHED_DIR: Path = ROOT_DIR / "lessons" / "published"
+    LOGS_DIR: Path = ROOT_DIR / "logs"
+    CONFIG_DIR: Path = ROOT_DIR / "config"
+
+settings = Settings()

@@ -1,0 +1,152 @@
+import os
+import json
+from pathlib import Path
+from typing import Dict, Any, Callable, Optional, List
+from app.config import settings
+from app.agents.lecturer import LecturerAgent
+from app.agents.editor import EditorAgent
+from app.agents.fact_checker import FactCheckerAgent
+from app.agents.versioner import VersionerAgent
+from app.agents.knowledge_mgr import KnowledgeManagerAgent
+from app.harness.linter import MarkdownLinter
+from app.harness.auditor import CitationAuditor
+
+class HarnessEngine:
+    """Motor central del arnés de ingeniería que coordina los bucles deterministas de validación."""
+
+    def __init__(self):
+        self.lecturer = LecturerAgent()
+        self.editor = EditorAgent()
+        self.fact_checker = FactCheckerAgent()
+        self.versioner = VersionerAgent()
+        self.knowledge_mgr = KnowledgeManagerAgent()
+        self.max_retries = settings.MAX_RETRY_LOOPS
+
+    async def execute_lesson_lifecycle(
+        self, 
+        theme_number: int, 
+        theme_title: str, 
+        subtopics: List[str],
+        status_callback: Optional[Callable[[str, str], Any]] = None
+    ) -> Dict[str, Any]:
+        """Ejecuta el ciclo de vida completo de generación, linter y fact-checking con reintentos."""
+        
+        async def notify(stage: str, message: str):
+            if status_callback:
+                if callable(status_callback):
+                    res = status_callback(stage, message)
+                    if hasattr(res, "__await__"):
+                        await res
+
+        # 1. Ingestión y RAG Context
+        await notify("RAG", f"Recuperando fuentes para Tema {theme_number}: {theme_title}...")
+        keywords = f"{theme_title} {' '.join(subtopics)}"
+        rag_context = self.knowledge_mgr.retrieve_context_for_theme(keywords, top_k=8)
+        
+        # Extraer conceptos claves desde TEMARIO.md
+        from app.services.metadata import extract_key_concepts_for_theme
+        key_concepts = extract_key_concepts_for_theme(theme_number)
+
+        # 2. Redacción Inicial (Catedrático)
+        draft_file = settings.DRAFTS_DIR / f"tema_{theme_number:02d}_borrador.md"
+        await notify("DRAFTING", f"El Agente Catedrático está iniciando la redacción del guion...")
+        
+        async def progress_cb(msg: str):
+            await notify("DRAFTING", msg)
+
+        current_draft = await self.lecturer.draft_lesson(
+            theme_number=theme_number,
+            theme_title=theme_title,
+            subtopics=subtopics,
+            rag_context=rag_context,
+            editor=None,
+            key_concepts=key_concepts,
+            draft_file_path=str(draft_file),
+            progress_callback=progress_cb
+        )
+
+        # Validar si ocurrió un error fatal o timeout durante la redacción inicial
+        if "[ERROR" in current_draft or len(current_draft.strip()) < 500:
+            await notify("FATAL_ERROR", f"Error crítico detectado en la generación inicial del borrador: {current_draft[:150]}")
+            return {
+                "content": current_draft,
+                "format_valid": False,
+                "fact_valid": False,
+                "char_count": len(current_draft),
+                "error": current_draft
+            }
+
+        # 3. Bucle de Formato (Linter + Editor)
+        format_passed = False
+        format_attempts = 0
+        violations = []
+
+        while not format_passed and format_attempts < self.max_retries:
+            format_attempts += 1
+            await notify("FORMAT_LINTER", f"Auditando formato Markdown (Intento {format_attempts}/{self.max_retries})...")
+            
+            is_valid, violations = MarkdownLinter.validate(current_draft)
+            if is_valid:
+                format_passed = True
+                await notify("FORMAT_SUCCESS", "✅ Formato conforme (Encabezados H1-H3 válidos, cero diagramas en código).")
+            else:
+                summary = MarkdownLinter.get_summary_report(violations)
+                await notify("FORMAT_RETRY", f"⚠️ Infracciones de formato detectadas. Invocando Agente Editor...")
+                current_draft = await self.editor.fix_format_violations(current_draft, summary)
+
+        if not format_passed:
+            await notify("FORMAT_ERROR", "❌ No se pudo corregir el formato tras 3 intentos. Se requiere intervención.")
+
+        # 4. Bucle de Veracidad y Citas (Auditor + Fact-Checker)
+        fact_passed = False
+        fact_attempts = 0
+        citation_results = []
+        fact_summary = ""
+
+        while not fact_passed and fact_attempts < self.max_retries:
+            fact_attempts += 1
+            await notify("FACT_CHECKING", f"Auditando veracidad de citas contra /knowledge_base/ (Intento {fact_attempts}/{self.max_retries})...")
+            
+            is_valid, citation_results, fact_summary = CitationAuditor.audit_lesson_citations(current_draft)
+            if is_valid:
+                fact_passed = True
+                await notify("FACT_SUCCESS", "✅ Veracidad de citas e ideas certificada.")
+            else:
+                await notify("FACT_RETRY", f"⚠️ Citas no verificadas. Invocando Agente Fact-Checker para ajuste...")
+                current_draft = await self.fact_checker.audit_and_suggest_fixes(current_draft, rag_context, fact_summary)
+
+        # 5. Guardar borrador final en lessons/drafts/ y sus metadatos de validación
+        from app.services.metadata import save_topic_metadata
+        save_topic_metadata(theme_number, format_passed, fact_passed)
+        draft_file = settings.DRAFTS_DIR / f"tema_{theme_number:02d}_borrador.md"
+        with open(draft_file, "w", encoding="utf-8") as f:
+            f.write(current_draft)
+
+        # 6. Registrar en logs
+        log_entry = {
+            "theme": theme_number,
+            "title": theme_title,
+            "format_passed": format_passed,
+            "format_attempts": format_attempts,
+            "fact_passed": fact_passed,
+            "fact_attempts": fact_attempts,
+            "citations_audited": len(citation_results)
+        }
+        log_file = settings.LOGS_DIR / "harness_runs.log"
+        with open(log_file, "a", encoding="utf-8") as f:
+            f.write(json.dumps(log_entry) + "\n")
+
+        await notify("COMPLETED", f"Borrador del Tema {theme_number} listo para revisión del usuario.")
+
+        return {
+            "theme_number": theme_number,
+            "theme_title": theme_title,
+            "draft_file": str(draft_file),
+            "content": current_draft,
+            "format_certified": format_passed,
+            "fact_certified": fact_passed,
+            "citations_summary": fact_summary,
+            "violations_summary": MarkdownLinter.get_summary_report(violations) if not format_passed else "Ninguna"
+        }
+
+harness_engine = HarnessEngine()

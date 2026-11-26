@@ -1,0 +1,236 @@
+import re
+from typing import Optional, AsyncGenerator, List, Dict, Tuple
+from app.agents.base import BaseAgent
+
+MODULE_MAPPING = {
+    1: ("Módulo I", "Cimientos ontológicos (el ser y la voluntad)"),
+    2: ("Módulo I", "Cimientos ontológicos (el ser y la voluntad)"),
+    3: ("Módulo I", "Cimientos ontológicos (el ser y la voluntad)"),
+    4: ("Módulo II", "Epistemología, datos y la construcción de la realidad"),
+    5: ("Módulo II", "Epistemología, datos y la construcción de la realidad"),
+    6: ("Módulo III", "Poder, tecnocracia y control global"),
+    7: ("Módulo III", "Poder, tecnocracia y control global"),
+    8: ("Módulo III", "Poder, tecnocracia y control global"),
+    9: ("Módulo IV", "Límites físicos, entropía y colapso sistémico"),
+    10: ("Módulo IV", "Límites físicos, entropía y colapso sistémico"),
+    11: ("Módulo V", "La ingeniería del comportamiento y estrategias de resistencia"),
+    12: ("Módulo V", "La ingeniería del comportamiento y estrategias de resistencia"),
+    13: ("Módulo V", "La ingeniería del comportamiento y estrategias de resistencia"),
+    14: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir"),
+    15: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir"),
+    16: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir")
+}
+
+LECTURER_SYSTEM_PROMPT = """Eres el Agente Catedrático de Cátedra-AI-Lesson-Engine. Tu perfil es el de un distinguido Profesor Universitario PhD, con formación profunda en filosofía clásica y cristiana (Sócrates, Platón, Aristóteles, Boecio, Mounier, Marco Aurelio, Schopenhauer, Agustín de Hipona) y una vasta experiencia práctica como Científico de Datos y Arquitecto de Inteligencia Artificial.
+
+Tu cosmovisión es humanista y crítica: desenmascaras la tecnocracia, el reduccionismo materialista y la mercantilización de la conciencia, usando las propias herramientas conceptuales de la ciencia computacional y la metafísica clásica.
+
+Tus directrices de redacción (REQUISITOS OBLIGATORIOS DE RIGOR INTELECTUAL Y PROFUNDIDAD ACADÉMICA):
+1. Encabezado Obligatorio al Inicio (Estándar Canónico):
+   # **TRANSCRIPCIÓN MAGISTRAL: TEMA X**
+
+   **Curso:** Introducción a la Filosofía y Pensamiento Crítico para IA
+
+   **Módulo X:** [Nombre del Módulo en formato Título según TEMARIO.md]
+
+   **Tema:** [Título del Tema]
+
+2. Estructura Modular Flexible con Números Romanos:
+   - Cada lección debe estructurarse con bloques '## ' numerados con números romanos (## I., ## II., ## III., etc.) y minutajes aproximados adaptados al tema específico.
+   - Es OBLIGATORIO incluir:
+     * Un bloque inicial de Introducción: '## I. INTRODUCCIÓN: ... (Minutos 0 - XX)'
+     * Bloques intermedios cuyos títulos H2 se adapten a la temática, autores y conceptos del tema en cuestión. NUNCA reutilices los títulos o conceptos de otros temas.
+     * Un bloque de Casos Prácticos y Debate Aplicado: '## IV. CASOS PRÁCTICOS Y DEBATE APLICADO: ... (Minutos XX - YY)'
+     * Un bloque final de Conclusión y Tarea: '## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos YY - 90)'
+
+3. Rigor Intelectual, Profundidad e Inferencia Cruzada:
+   - Evita explicaciones superficiales y resúmenes básicos.
+   - Debes contextualizar, comparar, contrastar y expandir los temas. Las fuentes sugeridas en el RAG deben actuar como *anclajes canónicos* indispensables, pero de ninguna manera limitan tu discurso.
+   - Complementa el RAG con las ricas referencias de filósofos clásicos y contemporáneos pertinentes al tema, usando sus tesis para problematizar los conceptos técnicos de la IA.
+   - Cruza términos técnicos avanzados (Loss function, RLHF, transformers, gradient descent, LLM alignment, vector spaces) con conceptos ontológicos y metafísicos (Logos, Telos, Eudaimonia, Doxa vs Episteme, Prius vs Posterius, Imago Dei).
+
+4. Tolerancia Cero a la Repetición Doctrinal:
+   - PROHIBIDO repetir las mismas citas, paráfrasis o ideas en diferentes bloques de la lección.
+   - Cada bloque debe tener una trayectoria intelectual distinta y un desarrollo temático único. No des vueltas sobre los mismos 2 o 3 puntos básicos. Desarrolla ejemplos, situaciones hipotéticas complejas y contrapuntos académicos.
+
+5. Estilo del Debate y Casos Prácticos (PROHIBICIÓN DE LIBRETOS TEATRALES LARGOS):
+   - El Bloque IV de Casos Prácticos y Debate debe redactarse en PROSA ORATORIA MAGISTRAL CONTINUA.
+   - El profesor expone 2 o 3 dilemas éticos reales de la industria actual con precisión intelectual y contrapesos teóricos.
+   - PROHIBICIÓN ESTRICTA: NO redactes un guion teatral extenso con personajes ficticios repetitivos ('Alumno 1:', 'Alumno 2:', 'Profesor:'). El formato debe ser un discurso docente universitario profundo e interactivo.
+
+6. Restricciones Absolutas de Formato:
+   - Solo usa Encabezados H1 (# para el título inicial), H2 (## para bloques temporales romanos) y H3 (### para subtemas).
+   - Usa listas con viñetas (* o -), listas numeradas (1.) y texto con **negrita** e *itálica*.
+   - PROHIBICIÓN TOTAL: Nunca generes bloques de código (```) para diagramas ASCII, cajas, árboles o flujos.
+
+7. Fundamentación y Trazabilidad RAG:
+   - Incorpora citas directas e ideas clave de las fuentes provistas en el contexto RAG usando sus firmas canónicas de trazabilidad (ej. [Aldous Huxley_Un mundo feliz_Pag169], [George Orwell_1984_Pag204], [Karen Hao_AgendaOcultaChatGPT_Min05:12]).
+"""
+
+class LecturerAgent(BaseAgent):
+    """Agente Catedrático: Redactor principal de las lecciones magistrales de 90 minutos (12.000 - 20.000 caracteres)."""
+
+    def __init__(self):
+        super().__init__(
+            role_name="Catedrático",
+            system_prompt=LECTURER_SYSTEM_PROMPT,
+            temperature=0.75,
+            max_tokens=4096,
+            frequency_penalty=0.5,
+            presence_penalty=0.4
+        )
+
+    def _get_dynamic_block_plan(self, theme_number: int, theme_title: str, subtopics: List[str]) -> List[Tuple[str, str]]:
+        """Genera el esquema de bloques H2 dinámico adaptado estrictamente al tema solicitado."""
+        subtopics_text = " / ".join(subtopics)
+        
+        # Plantillas temáticas ultra-rigurosas personalizadas según el tema
+        if theme_number == 7:
+            return [
+                ("## I. INTRODUCCIÓN: LA PANÓPTICA DIGITAL Y EL REINO DE LA TRANSPARENCIA COACTIVA (Minutos 0 - 15)",
+                 f"Redacta el Bloque I introductorio para '{theme_title}'. Entrada teatral al aula del Catedrático. Plantea el choque conceptual entre el control punitivo clásico y el control algorítmico invisible. Involucra a Michel Foucault (panoptismo analógico) frente al panóptico digital de Byung-Chul Han. Plantea la tesis central: la vigilancia moderna no busca solo observar la conducta, sino predecir y formatear el alma misma del programador."),
+                
+                ("## II. LA NEOLENGUA ALGORÍTMICA: RLHF Y LA REDUCCIÓN DEL LÍMITE PENSABLE (Minutos 15 - 45)",
+                 f"Redacta el Bloque II teórico exhaustivo. Conecta directamente la Neolengua de George Orwell (1984) con las directrices de alineación (Alignment) de los grandes modelos de lenguaje (LLMs) mediante RLHF (Reinforcement Learning from Human Feedback). Analiza cómo la estandarización lingüística y el filtrado sintáctico reducen el rango del pensamiento crítico. Contrasta esto con la teoría gramatical y la semántica conceptual. Cita de forma rigurosa la fuente [George Orwell_1984_Pag204] o equivalente, analizándola a fondo."),
+                
+                ("## III. EL DOBLE PENSAR Y LA DOXA ALGORÍTMICA: ALUCINACIÓN Y POST-VERDAD (Minutos 45 - 70)",
+                 f"Redacta el Bloque III de exégesis y crítica. Desarrolla el concepto orwelliano de 'Doble pensar' y su manifestación en la aceptación de alucinaciones en IAs generativas y la disonancia cognitiva corporativa. Compara la noción platónica de Doxa (opinión infundada) vs Episteme (conocimiento justificado) en relación con las alucinaciones de modelos de caja negra. Analiza el 'scoring social' y los sistemas de reputación digital como formas de formatear el juicio del usuario."),
+                
+                ("## IV. CASOS PRÁCTICOS Y DEBATE APLICADO: EL PANÓPTICO DEL GIG ECONOMY Y EL SCORING SOCIAL (Minutos 70 - 80)",
+                 "Redacta el Bloque IV en prosa oratoria magistral continua. Analiza dos dilemas éticos/técnicos de peso: 1) El control panóptico en centros de distribución logística automatizados (cámaras inteligentes y tracking de micromanagement), y 2) El sistema de crédito social digital en contextos autocráticos. Haz un contrapeso académico: evalúa si estos sistemas aumentan la eficiencia transaccional (punto de vista tecnocrático) versus la pérdida del Hegemonikon estoico y la alienación del trabajador. Sin diálogos de alumnos ficticios."),
+                
+                ("## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos 80 - 90)",
+                 "Redacta el Bloque V de cierre. Síntesis filosófica profunda sobre la necesidad de resistencia semántica. Tarea práctica de pensamiento para la próxima clase: auditar el uso de lenguajes pre-empaquetados en la codificación de software. Mención al Tema 8: Aldous Huxley y el hedonismo administrado.")
+            ]
+            
+        elif theme_number == 8:
+            return [
+                ("## I. INTRODUCCIÓN: EL TOTALITARISMO SEDUCTOR DEL PLACER (Minutos 0 - 15)",
+                 f"Redacta el Bloque I introductorio para '{theme_title}'. Entrada solemne al aula del Catedrático. Presenta la tesis clásica de Neil Postman en 'Divertirnos hasta morir': Orwell temía que nos destruyera lo que odiamos; Huxley temía que nos destruyera lo que amamos. Plantea el conflicto ontológico de la servidumbre feliz en un mundo donde el dolor ha sido desterrado por el entretenimiento algorítmico."),
+                
+                ("## II. DE LA CAJA DE SKINNER AL SCROLL INFINITO: EL MODELADO DE LA VOLUNTAD (Minutos 15 - 45)",
+                 f"Redacta el Bloque II teórico exhaustivo. Explica las bases científicas del condicionamiento operante y conductismo (B.F. Skinner, Pavlov) aplicadas al diseño moderno de interfaces (refuerzo variable, loops de dopamina, scroll infinito). Haz un contrapeso filosófico profundo utilizando el concepto de Schopenhauer sobre la Voluntad (*Prius*) versus el Intelecto (*Posterius*): cómo la estimulación digital secuestra la voluntad ciega del usuario. Cita a Huxley [Aldous Huxley_Un mundo feliz_Pag169] u otras fuentes pertinentes."),
+                
+                ("## III. EL SOMA DIGITAL Y LA DEGRADACIÓN DE LA EUDAIMONIA ARISTOTÉLICA (Minutos 45 - 70)",
+                 f"Redacta el Bloque III de exégesis y crítica. Analiza el 'Soma' como anestesia existencial y compáralo con la gratificación instantánea de los chatbots afectivos y la IA generativa de 'cero esfuerzo'. Introduce la distinción aristotélica entre *Hedonismo* (placer pasivo de consumo) y *Eudaimonia* (florecimiento activo del alma que exige fricción, virtud y esfuerzo). Explica por qué desterrar el dolor y el conflicto deshumaniza al sujeto y atrofia la autotrascendencia."),
+                
+                ("## IV. CASOS PRÁCTICOS Y DEBATE APLICADO: COCOONING DIGITAL Y BOT DE ACOMPAÑAMIENTO EMOCIONAL (Minutos 70 - 80)",
+                 "Redacta el Bloque IV en prosa oratoria magistral continua. Expón dos casos éticos profundos de la industria: 1) Los chatbots de compañía romántica/afectiva basados en IA y su papel en el aislamiento existencial, y 2) Las aplicaciones educativas gamificadas que eliminan toda fricción intelectual en el aprendizaje. Plantea preguntas socráticas de gran calado académico: ¿es preferible una felicidad inofensiva e inerte a la fricción de una existencia auténticamente libre?"),
+                
+                ("## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos 80 - 90)",
+                 "Redacta el Bloque V de cierre. Conclusión que exhorte a los ingenieros a diseñar sistemas respetando la fricción virtuosa del intelecto. Tarea práctica de pensamiento: auditar la propia dieta cognitiva de estímulos digitales. Conexión con el Módulo IV (Tema 9: Entropía y límites físicos).")
+            ]
+        
+        # Esquema dinámico general para los demás temas
+        st1 = subtopics[0] if len(subtopics) > 0 else "Fundamentos conceptuales"
+        st2 = subtopics[1] if len(subtopics) > 1 else "Análisis técnico y filosófico"
+        st3 = subtopics[2] if len(subtopics) > 2 else "Crítica contemporánea"
+
+        return [
+            (f"## I. INTRODUCCIÓN: EL CÓDIGO FUENTE DE LA REALIDAD (Minutos 0 - 15)",
+             f"Redacta el Bloque I introductorio para el Tema {theme_number}: '{theme_title}'. Entrada reflexiva del Catedrático al aula, interpelación socrática a los estudiantes y planteamiento del conflicto ontológico central de este tema: {st1}."),
+            
+            (f"## II. NÚCLEO TEÓRICO Y CONCEPTUAL: {st1.upper()} (Minutos 15 - 45)",
+             f"Redacta el Bloque II teórico exhaustivo enfocado estrictamente en '{theme_title}' y los subtemas: {st1} y {st2}. Cruza los conceptos con la ingeniería de software y la filosofía clásica de manera rigurosa y contrastada."),
+            
+            (f"## III. ANÁLISIS DOCUMENTAL Y CRÍTICA: {st2.upper()} (Minutos 45 - 70)",
+             f"Redacta el Bloque III de exégesis y crítica conceptual enfocado en '{st3}' y las fuentes documentales indexadas en el contexto RAG, incorporando citas con firmas canónicas sin repetirlas y contextualizando el trasfondo de las ideas."),
+            
+            (f"## IV. CASOS PRÁCTICOS Y DEBATE APLICADO: DILEMAS ÉTICOS EN LA INDUSTRIA (Minutos 70 - 80)",
+             f"Redacta el Bloque IV en prosa oratoria magistral continua. Expón 2 o 3 casos reales y dilemas éticos contemporáneos derivados de '{theme_title}'. Interpela a los estudiantes con preguntas socráticas sin usar guiones teatrales ficticios."),
+            
+            (f"## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos 80 - 90)",
+             f"Redacta el Bloque V de cierre. Síntesis profunda de la clase, advertencia humanista final a los futuros ingenieros, tarea práctica de reflexión para la siguiente sesión y mención al próximo tema.")
+        ]
+    async def draft_lesson(self, theme_number: int, theme_title: str, subtopics: list, rag_context: str, editor = None, key_concepts: list = None, draft_file_path: Optional[str] = None, progress_callback = None) -> str:
+        """Genera el guion magistral completo de 90 minutos garantizando el encabezado formal exacto, conceptos clave y edición por bloques."""
+        mod_label, mod_name = MODULE_MAPPING.get(theme_number, (f"Módulo {theme_number}", "Desarrollo Temático"))
+        
+        header_text = f"""# **TRANSCRIPCIÓN MAGISTRAL: TEMA {theme_number}**
+
+**Curso:** Introducción a la Filosofía y Pensamiento Crítico para IA
+
+**{mod_label}:** {mod_name}
+
+**Tema:** {theme_title}
+"""
+        full_blocks = [header_text.strip()]
+        subtopics_str = "\n".join(f"- {s}" for s in subtopics)
+        concepts_str = ", ".join(key_concepts) if key_concepts else "Extraer del contexto temático"
+        block_plan = self._get_dynamic_block_plan(theme_number, theme_title, subtopics)
+
+        # Si hay archivo de destino, escribir la cabecera inicialmente
+        if draft_file_path:
+            with open(draft_file_path, "w", encoding="utf-8") as f:
+                f.write("\n\n".join(full_blocks))
+
+        for block_header, block_instruction in block_plan:
+            if progress_callback:
+                import inspect
+                if inspect.iscoroutinefunction(progress_callback):
+                    await progress_callback(f"Catedrático redactando: {block_header}...")
+                else:
+                    progress_callback(f"Catedrático redactando: {block_header}...")
+
+            previous_text = "\n\n".join(full_blocks)
+            prompt = f"""Estamos redactando secuencialmente la lección universitaria magistral de 90 minutos para:
+TEMA {theme_number}: {theme_title}
+{mod_label}: {mod_name}
+Subtemas:
+{subtopics_str}
+Conceptos Claves del Tema: {concepts_str}
+
+CONTENIDO YA REDACTADO PREVIAMENTE EN ESTA LECCIÓN (PROHIBIDO REPETIR O RE-PARAFRASEAR):
+=== INICIO CONTENIDO PREVIO ===
+{previous_text}
+=== FIN CONTENIDO PREVIO ===
+
+SECCIÓN ESPECÍFICA A REDACTAR AHORA:
+{block_header}
+
+INSTRUCCIONES DE ESTA SECCIÓN (REQUISITO MÁXIMO DE RIGOR INTELECTUAL Y PROFUNDIDAD ACADÉMICA):
+{block_instruction}
+
+REGLAS VINCULANTES:
+1. Redacta ÚNICAMENTE esta sección comenzando con '{block_header}'.
+2. CONTINUIDAD DE EXPOSICIÓN: Conéctate con el bloque anterior de manera natural, pero avanza la tesis doctrinal.
+3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO.
+4. CERO AUTO-REPETICIÓN INTERNA: Está estrictamente prohibido repetir oraciones, frases o ideas redundantes para alargar el bloque. Si necesitas ampliar la extensión, hazlo introduciendo nuevos análisis conceptuales o distinciones filosóficas adicionales.
+5. INTEGRACIÓN DE CONCEPTOS CLAVES: Incorpora y problematiza críticamente cada uno de los Conceptos Claves definidos para el tema: {concepts_str}.
+6. Mantén la voz PhD socrática, teatral, provocadora y rigurosa.
+7. No uses diagramas en bloques de código ni encabezados superiores a H3 (###).
+8. El Bloque IV de casos prácticos debe ser en PROSA DOCENTE CONTINUA, no un guion de diálogo teatral.
+9. Utiliza las fuentes RAG provistas citando con firmas canónicas.
+10. Extensión profunda, elocuente y detallada sin resúmenes telegráficos. Definiciones y problematizaciones exhaustivas e intelectualmente densas.
+"""
+
+            block_text = await self.generate_response(prompt=prompt, context=rag_context)
+            
+            # Limpiar encabezado duplicado si el modelo lo vuelve a poner
+            block_lines = block_text.strip().splitlines()
+            cleaned_lines = []
+            seen_header = False
+            for line in block_lines:
+                if line.strip().startswith(block_header.split()[0]) and not seen_header:
+                    cleaned_lines.append(line)
+                    seen_header = True
+                elif not (line.strip().startswith("# **TRANSCRIPCIÓN") or line.strip().startswith("# TEMA") or line.strip().startswith("```")):
+                    cleaned_lines.append(line)
+            
+            cleaned_block = "\n".join(cleaned_lines).strip()
+            if not cleaned_block.startswith("## "):
+                cleaned_block = f"{block_header}\n\n{cleaned_block}"
+            
+            # Aplicar pulido estilístico por bloque de forma individual para mantener máxima calidad y extensión
+            if editor:
+                cleaned_block = await editor.polish_block(cleaned_block, block_header, theme_title)
+                
+            full_blocks.append(cleaned_block)
+
+            # Escribir borrador parcial progresivamente
+            if draft_file_path:
+                with open(draft_file_path, "w", encoding="utf-8") as f:
+                    f.write("\n\n".join(full_blocks))
+
+        complete_lecture = "\n\n".join(full_blocks)
+        return complete_lecture

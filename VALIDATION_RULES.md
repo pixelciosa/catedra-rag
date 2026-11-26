@@ -1,0 +1,98 @@
+# VALIDATION_RULES.md: Heurísticas de Validación y Tolerancia Cero
+
+Este documento establece las reglas canónicas, heurísticas y algoritmos de prueba que el motor del arnés (`harness/linter.py` y `harness/auditor.py`) aplica automáticamente a cada lección generada o editada.
+
+---
+
+## 1. Estructura y Reglas Sintácticas de Formato Markdown
+
+### Regla 1.1: Encabezado Inicial Canónico y Jerarquía
+* **Nivel 1 (`# `):** Permitido **exclusivamente una vez** al inicio del documento con el estándar unificado:
+  ```markdown
+  # **TRANSCRIPCIÓN MAGISTRAL: TEMA X**
+
+  **Curso:** Introducción a la Filosofía y Pensamiento Crítico para IA
+
+  **Módulo X:** [Nombre del Módulo según TEMARIO.md]
+
+  **Tema:** [Título del Tema]
+  ```
+* **Nivel 2 (`## `):** Reservado para los **Bloques Temporales Temáticos** con numeración romana y minutaje.
+* **Nivel 3 (`### `):** Permitido para subdivisiones conceptuales y análisis de fuentes dentro de cada bloque.
+* **PROHIBICIÓN ESTRICTA:** Quedan absolutamente prohibidos los encabezados de nivel 4 o inferior (`####`, `#####`, `######`).
+* **Acción de Rechazo:** Si se detecta `####` o superior, el linter genera una infracción `ERR_INVALID_HEADER_DEPTH` y fuerza la conversión a lista con viñetas.
+
+---
+
+### Regla 1.2: Estructura Modular Flexible con Números Romanos
+La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la materia y autores específicos del tema, cumpliendo la siguiente arquitectura pedagógica:
+1. **Bloque Inicial Obligatorio:** `## I. INTRODUCCIÓN... (Minutos 0 - XX)` (Entrada teatral al aula, interpelación socrática y planteo del conflicto ontológico).
+2. **Bloques Temáticos Centrales (Flexibles):** `## II.`, `## III.`, etc., adaptados al tema (Exégesis de textos, análisis técnico-filosófico y contrastes conceptuales).
+3. **Bloque de Debate Obligatorio:** `## ... CASOS PRÁCTICOS Y DEBATE APLICADO...` (Dilemas éticos contemporáneos en prosa docente continua).
+4. **Bloque de Cierre Obligatorio:** `## ... CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO` (Advertencia humanista final, tarea para la próxima sesión y enlace al siguiente tema).
+* **Cantidad de Bloques:** Adaptable (mínimo 4, comúnmente 5 o 6 bloques).
+
+---
+
+### Regla 1.3: Prohibición Total de Diagramas ASCII en Bloques de Código
+* **Definición de Infracción:** El uso de bloques de código delimitados por triple tilde inversa (```` ``` ````) para dibujar diagramas de flujo, árboles de decisión o cajas de texto mediante caracteres ASCII (`+--+`, `|`, `-->`, `\--/`, `[ ]`, etc.).
+* **Razón Pedagógica:** El curso prioriza la elocuencia dialéctica y el pensamiento conceptual expresado en prosa articulada, no el esquematismo reduccionista.
+* **Acción de Rechazo:** Si se detecta cualquier bloque ` ``` `, el linter emite `ERR_FORBIDDEN_CODE_DIAGRAM` y exige al Agente Editor convertir el contenido a una lista descriptiva narrada con viñetas o texto analítico.
+
+---
+
+### Regla 1.4: Elementos Tipográficos Permitidos
+* Texto en párrafos continuos y oratoria universitaria.
+* Formato de énfasis: `**negrita**` e `*itálica*`.
+* Listas no ordenadas con viñetas (`*` o `-`) y ordenadas numeradas (`1.`, `2.`, etc.).
+* Acotaciones de dramatización socrática entre paréntesis (ej. `(Pausa reflexiva. Miro a los estudiantes de la primera fila)`).
+
+---
+
+## 2. Heurísticas de Validación Fáctica y Tolerancia Cero a Alucinaciones
+
+### Regla 2.1: Verificación de Citas Directas
+* Toda frase entrecomillada atribuida a un autor (Sócrates, Platón, Aristóteles, Boecio, Orwell, Huxley, Schopenhauer, Salbuchi, Gene Sharp, Jeremy Rifkin, Darrell Huff, Karen Hao, Yann LeCun, etc.) debe someterse a una búsqueda de concordancia semántica y textual en `/knowledge_base/index/`.
+* **Umbral de Similitud Mínimo:** 0.82 (Cosine Similarity) contra el corpus de la base de conocimiento local o registro fidedigno en internet.
+* Si una cita no alcanza el umbral de concordancia con la obra original, el Fact-Checker la marcará como `CITATION_HALLUCINATION_RISK`.
+
+### Regla 2.2: Trazabilidad Obligatoria de Fuentes
+* Cada concepto o cita extraída de la base documental debe llevar insertada su firma canónica estandarizada:
+  * Formato Libros/PDF: `[Autor_TítuloAbreviado_CapX_PágY]` (ej. `[George Orwell_1984_Pag204]`).
+  * Formato Audiovisual/YouTube: `[Autor_VideoSlug_MinMM:SS]` (ej. `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
+
+---
+
+## 3. Matriz de Severidad de Fallos del Arnés
+
+| Código de Error | Tipo | Severidad | Acción del Arnés |
+| :--- | :--- | :--- | :--- |
+| `ERR_FORBIDDEN_CODE_DIAGRAM` | Formato | CRÍTICA | Rechazo automático -> Agente Editor (Intento 1..3) |
+| `ERR_INVALID_HEADER_DEPTH` | Formato | ALTA | Rechazo automático -> Agente Editor (Intento 1..3) |
+| `ERR_MISSING_INTRO_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
+| `ERR_MISSING_DEBATE_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
+| `ERR_MISSING_CLOSURE_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
+| `ERR_UNVERIFIED_CITATION` | Fáctico | CRÍTICA | Rechazo automático -> Agente Catedrático (Intento 1..3) |
+| `ERR_MISSING_TRACEABILITY` | Fáctico | MEDIA | Agente Gestor de Conocimiento inyecta firma canónica |
+
+---
+
+## 4. Máquina de Estados del Ciclo de Vida
+
+El estado de cada tema se evalúa de forma dinámica y determinista según la presencia de archivos y el resultado de la auditoría:
+
+```
+  [ PENDIENTE ] ───► [ EN CURSO ] ───► [ EN REVISIÓN ] (Si hay observaciones de citas/formato)
+                           │                  ▲
+                           ▼                  │
+                    [ APROBADA ] ─────────────┘
+                           │
+                           ▼ (Acción explícita del usuario: "Publicar Lección")
+                    [ PUBLICADA ]
+```
+
+* **`PENDIENTE`:** Sin borrador generado ni archivo publicado.
+* **`EN CURSO`:** Borrador generado en `lessons/drafts/` en proceso de desarrollo.
+* **`EN REVISIÓN`:** Borrador generado pero con observaciones de formato o citas pendientes de solventar.
+* **`APROBADA`:** Cumplimiento del 100% en linter sintáctico y verificación fáctica, lista para confirmación del usuario.
+* **`PUBLICADA`:** Archivo oficial persistido en `lessons/published/tema_XX_*.md` y registrado en `CHANGELOG.md`.
