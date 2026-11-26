@@ -268,8 +268,17 @@ def list_drafts():
 
 @app.get("/api/lessons/read")
 def read_lesson(path: str):
-    file_path = Path(path)
-    if not file_path.exists():
+    """Lee una lección (.md) de borradores o publicadas; ningún otro archivo."""
+    try:
+        # resolve() deshace '..' y enlaces simbólicos antes de comprobar la carpeta.
+        file_path = Path(path).resolve()
+        allowed = file_path.suffix == ".md" and file_path.is_file() and any(
+            file_path.is_relative_to(folder.resolve())
+            for folder in (settings.DRAFTS_DIR, settings.PUBLISHED_DIR))
+    except (OSError, ValueError):
+        allowed = False
+    # Misma respuesta si no existe o está fuera: no se revela qué hay en el servidor.
+    if not allowed:
         raise HTTPException(status_code=404, detail="Archivo no encontrado.")
     with open(file_path, "r", encoding="utf-8") as f:
         return {"content": f.read(), "filename": file_path.name}
