@@ -9,7 +9,7 @@ from app.agents.lecturer import LecturerAgent
 from app.agents.editor import EditorAgent
 from app.agents.fact_checker import FactCheckerAgent, ParaphraseJudgeAgent
 from app.harness.repair import repair_paragraphs, repair_repeated_quotes
-from app.services.citations import unacknowledged_repeats
+from app.services.citations import citation_reuse_problems
 from app.agents.versioner import VersionerAgent
 from app.agents.knowledge_mgr import KnowledgeManagerAgent
 from app.harness.linter import MarkdownLinter
@@ -109,7 +109,7 @@ class HarnessEngine:
             elif any(v["code"] in MarkdownLinter.STRUCTURE_CODES | {"ERR_DEGENERATE_TEXT"} for v in violations):
                 # Reescribir la lección entera no lo recupera (y puede truncarla): queda sin certificar.
                 break
-            elif all(v["code"] == "ERR_REPEATED_CITATION" for v in violations):
+            elif all(v["code"] in MarkdownLinter.REUSE_CODES for v in violations):
                 break  # se corrigen párrafo a párrafo después de auditar las citas
             else:
                 summary = MarkdownLinter.get_summary_report(violations)
@@ -144,10 +144,10 @@ class HarnessEngine:
         # Citas repetidas: se revisan al final porque la corrección de citas puede introducirlas.
         audited_draft = current_draft
         for _ in range(self.max_retries):
-            repeats = unacknowledged_repeats(current_draft)
+            repeats = citation_reuse_problems(current_draft)
             if not repeats:
                 break
-            await notify("FORMAT_RETRY", f"⚠️ {len(repeats)} citas repetidas. Se reescriben los párrafos afectados...")
+            await notify("FORMAT_RETRY", f"⚠️ {len(repeats)} citas mal reutilizadas. Se reescriben los párrafos afectados...")
             current_draft = await repair_repeated_quotes(current_draft, repeats, rewrite)
         if current_draft != audited_draft:
             fact_passed, citation_results, fact_summary = await CitationAuditor.audit_with_paraphrases(

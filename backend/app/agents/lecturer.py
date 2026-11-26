@@ -41,6 +41,18 @@ def cut_at_foreign_block(block_text: str) -> str:
     return "\n".join(kept).strip()
 
 
+def used_quotes_listing(text: str) -> str:
+    """Citas textuales ya presentes en la lección y cuántas veces se usó cada una."""
+    uses: Dict[str, int] = {}
+    for citation, previous in citations.group_uses(citations.extract(text)):
+        original = next((q for q in uses if citations.normalize(citation.quote) in citations.normalize(q)
+                         or citations.normalize(q) in citations.normalize(citation.quote)), citation.quote)
+        uses[original] = previous + 1
+    return "\n".join(
+        f"- {quote} (usada 1 vez)" if times == 1 else f"- {quote} (usada {times} veces: no la uses más)"
+        for quote, times in uses.items()) or "(ninguna)"
+
+
 LECTURER_SYSTEM_PROMPT = """Eres el Agente Catedrático de Cátedra-AI-Lesson-Engine. Tu perfil es el de un distinguido Profesor Universitario PhD, con formación profunda en filosofía clásica y cristiana (Sócrates, Platón, Aristóteles, Boecio, Mounier, Marco Aurelio, Schopenhauer, Agustín de Hipona) y una vasta experiencia práctica como Científico de Datos y Arquitecto de Inteligencia Artificial.
 
 Tu cosmovisión es humanista y crítica: desenmascaras la tecnocracia, el reduccionismo materialista y la mercantilización de la conciencia, usando las propias herramientas conceptuales de la ciencia computacional y la metafísica clásica.
@@ -71,7 +83,7 @@ Tus directrices de redacción (REQUISITOS OBLIGATORIOS DE RIGOR INTELECTUAL Y PR
 
 4. Tolerancia Cero a la Repetición Doctrinal:
    - PROHIBIDO repetir las mismas citas, paráfrasis o ideas en diferentes bloques de la lección.
-   - Única excepción para una cita: volver sobre ella diciéndolo expresamente (*como ya citamos*, *volvamos a la cita de...*).
+   - Única excepción: una cita puede retomarse una sola vez, si aporta algo nuevo, diciendo expresamente que vuelves sobre ella y para qué. Nunca una tercera vez.
    - Cada bloque debe tener una trayectoria intelectual distinta y un desarrollo temático único. No des vueltas sobre los mismos 2 o 3 puntos básicos. Desarrolla ejemplos, situaciones hipotéticas complejas y contrapuntos académicos.
 
 5. Estilo del Debate y Casos Prácticos (PROHIBICIÓN DE LIBRETOS TEATRALES LARGOS):
@@ -198,8 +210,7 @@ class LecturerAgent(BaseAgent):
                     progress_callback(f"Catedrático redactando: {block_header}...")
 
             previous_text = "\n\n".join(full_blocks)
-            used_quotes = "\n".join(
-                f"- {c.quote}" for c in citations.extract(previous_text) if c.quote) or "(ninguna)"
+            used_quotes = used_quotes_listing(previous_text)
             other_blocks = "\n".join(f"- {h}" for h, _ in block_plan if h != block_header)
             prompt = f"""Estamos redactando secuencialmente la lección universitaria magistral de 90 minutos para:
 TEMA {theme_number}: {theme_title}
@@ -228,13 +239,13 @@ INSTRUCCIONES DE ESTA SECCIÓN (REQUISITO MÁXIMO DE RIGOR INTELECTUAL Y PROFUND
 REGLAS VINCULANTES:
 1. Redacta ÚNICAMENTE esta sección comenzando con '{block_header}'.
 2. CONTINUIDAD DE EXPOSICIÓN: Conéctate con el bloque anterior de manera natural, pero avanza la tesis doctrinal.
-3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO. Si necesitas volver sobre una de las CITAS YA USADAS, dilo expresamente al presentarla (*como ya citamos*, *volvamos a la cita de...*).
+3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO. Solo puedes retomar una cita marcada como "usada 1 vez", y únicamente si aporta algo nuevo a esta sección: al presentarla di que vuelves sobre ella y para qué. Una cita que NO figura en CITAS YA USADAS es nueva: nunca digas que ya se citó, leyó o estudió.
 4. CERO AUTO-REPETICIÓN INTERNA: Está estrictamente prohibido repetir oraciones, frases o ideas redundantes para alargar el bloque. Si necesitas ampliar la extensión, hazlo introduciendo nuevos análisis conceptuales o distinciones filosóficas adicionales.
 5. INTEGRACIÓN DE CONCEPTOS CLAVES: Incorpora y problematiza críticamente cada uno de los Conceptos Claves definidos para el tema: {concepts_str}.
 6. Mantén la voz PhD socrática, teatral, provocadora y rigurosa (sin comillas para tus propias frases).
 7. No uses diagramas en bloques de código ni encabezados superiores a H3 (###).
 8. El Bloque IV de casos prácticos debe ser en PROSA DOCENTE CONTINUA, no un guion de diálogo teatral.
-9. Incluye al menos una cita literal del contexto RAG con su firma exacta si hay un fragmento pertinente. Entre comillas solo texto copiado literalmente del contexto.
+9. Incluye al menos una cita literal del contexto RAG, distinta de las CITAS YA USADAS, con su firma exacta si hay un fragmento pertinente. Entre comillas solo texto copiado literalmente del contexto.
 10. Extensión profunda, elocuente y detallada sin resúmenes telegráficos. Definiciones y problematizaciones exhaustivas e intelectualmente densas.
 """
 

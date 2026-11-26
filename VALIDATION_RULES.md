@@ -67,10 +67,13 @@ La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la ma
   * Formato Libros/PDF: `[Autor_TítuloAbreviado_CapX_PágY]` (ej. `[George Orwell_1984_Pag204]`).
   * Formato Audiovisual/YouTube: `[Autor_VideoSlug_MinMM:SS]` (ej. `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
 
-### Regla 2.3: Citas sin Repetición
-* Una cita textual (entre comillas, en cursiva con firma o en bloque `>` con firma), entera o en parte, no puede usarse dos veces, salvo que el texto lo reconozca al presentarla (*como ya citamos*, *volvamos a la cita de…*, *recuerden este pasaje*).
-* El arnés reescribe el párrafo repetido junto con el que lo presenta (hasta 3 intentos) y vuelve a auditar las citas.
-* **Límites conocidos:** el reconocimiento se detecta con una lista de fórmulas; una redacción distinta se rechaza. No cuentan las paráfrasis repetidas, ni las citas sin firma de menos de 8 palabras (suelen ser títulos de obras). Tampoco se detecta un bloque redactado de más sin su propio encabezado.
+### Regla 2.3: Reutilización de Citas
+Una cita textual (entre comillas, en cursiva con firma o en bloque `>` con firma), entera o en parte:
+1. **Primera aparición:** se presenta como nueva. No puede decirse que ya se citó o leyó (`ERR_FALSE_RECALL`).
+2. **Segunda aparición:** permitida si se retoma porque aporta algo, y el texto dice expresamente que vuelve sobre ella (*como ya citamos*, *volvamos a la cita de…*, *recuerden este pasaje*) (`ERR_REPEATED_CITATION` si no).
+3. **Tercera o posterior:** prohibida (`ERR_CITATION_OVERUSED`).
+* El arnés reescribe el párrafo afectado (hasta 3 intentos) y vuelve a auditar las citas. El Catedrático recibe cuántas veces se usó cada cita.
+* **Límites conocidos:** los reconocimientos se detectan con listas de fórmulas; una redacción distinta puede rechazarse o pasar inadvertida. La utilidad de retomar la cita se pide en el prompt, pero no se valida. No cuentan las paráfrasis ni las frases propias repetidas, ni las citas sin firma de menos de 8 palabras (suelen ser títulos de obras). Tampoco se detecta un bloque redactado de más sin su propio encabezado.
 
 ---
 
@@ -85,7 +88,7 @@ La lección no está atada a 5 títulos rígidos; los bloques se adaptan a la ma
 | `ERR_MISSING_CLOSURE_BLOCK` | Estructura | ALTA | Rechazo automático -> Agente Editor / Catedrático |
 | `ERR_BLOCK_UNNUMBERED`, `ERR_DUPLICATE_BLOCK`, `ERR_BLOCK_ORDER` | Estructura | ALTA | Borrador sin certificar; publicación bloqueada |
 | `ERR_BLOCK_MINUTES`, `ERR_BLOCK_OVERLAP` | Estructura | ALTA | Borrador sin certificar; publicación bloqueada |
-| `ERR_REPEATED_CITATION` | Redacción | ALTA | Reescritura del párrafo (Intento 1..3) |
+| `ERR_REPEATED_CITATION`, `ERR_CITATION_OVERUSED`, `ERR_FALSE_RECALL` | Redacción | ALTA | Reescritura del párrafo (Intento 1..3) |
 | `ERR_UNVERIFIED_CITATION` | Fáctico | CRÍTICA | Rechazo automático -> Agente Catedrático (Intento 1..3) |
 | `ERR_MISSING_TRACEABILITY` | Fáctico | MEDIA | Agente Gestor de Conocimiento inyecta firma canónica |
 

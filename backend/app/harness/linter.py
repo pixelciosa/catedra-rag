@@ -1,6 +1,6 @@
 import re
 from typing import List, Dict, Any, Tuple
-from app.services.citations import unacknowledged_repeats
+from app.services.citations import citation_reuse_problems
 from app.services.degeneration import MAX_DEGENERATE_SHARE, degenerate_share
 
 BLOCK_NUMBER_RE = re.compile(r'^##\s+[\*_\s]*([IVXL]+)\\?\s*[\.\):\-]')
@@ -28,6 +28,15 @@ class MarkdownLinter:
         "ERR_BLOCK_UNNUMBERED", "ERR_DUPLICATE_BLOCK", "ERR_BLOCK_ORDER",
         "ERR_BLOCK_MINUTES", "ERR_BLOCK_OVERLAP",
     }
+
+    # Uso indebido de citas: código y explicación según el problema.
+    REUSE_ERRORS = {
+        "unacknowledged": ("ERR_REPEATED_CITATION",
+                           "Cita repetida: diga expresamente que vuelve sobre ella y para qué, o elimínela."),
+        "overused": ("ERR_CITATION_OVERUSED", "Una cita solo puede usarse dos veces: elimine esta aparición."),
+        "false_recall": ("ERR_FALSE_RECALL", "Se presenta como ya vista una cita que aparece por primera vez."),
+    }
+    REUSE_CODES = {code for code, _ in REUSE_ERRORS.values()}
 
     @staticmethod
     def _check_blocks(lines: List[str]) -> List[Dict[str, Any]]:
@@ -170,13 +179,14 @@ class MarkdownLinter:
 
         violations.extend(cls._check_blocks(lines))
 
-        # 4. Citas textuales repetidas sin reconocer que ya se usaron
-        for repeat in unacknowledged_repeats(markdown_text):
+        # 4. Citas textuales repetidas
+        for citation in citation_reuse_problems(markdown_text):
+            code, message = cls.REUSE_ERRORS[citation.problem]
             violations.append({
-                "line": markdown_text[:repeat.start].count("\n") + 1,
-                "code": "ERR_REPEATED_CITATION",
-                "message": "Cita ya usada en la lección. Elimínela o diga expresamente que vuelve sobre ella.",
-                "snippet": repeat.quote[:100]
+                "line": markdown_text[:citation.start].count("\n") + 1,
+                "code": code,
+                "message": message,
+                "snippet": citation.quote[:100]
             })
 
         is_valid = len(violations) == 0

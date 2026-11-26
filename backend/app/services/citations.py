@@ -23,7 +23,9 @@ ITALIC_RE = re.compile(r'(?<![*\w])\*(?![*\s])([^*\n]{15,600}?)(?<![*\s])\*(?!\*
 BLOCKQUOTE_RE = re.compile(
     r'^>[ \t*]*((?:[^\n]|\n>){15,600}?)[ \t*]*(?:\n>[ \t]*)?(?=\[[^\[\]\n]*(?:_|Pag|Pág|Min))', re.MULTILINE)
 # Fórmulas con las que el texto reconoce que vuelve sobre una cita (se comparan sin tildes).
-_NOUN = r"(?:cita|pasaje|frase|fragmento|texto|palabras|advertencia|sentencia)"
+_NOUN = r"(?:cita|pasaje|frase|fragmento|texto|palabras|advertencia|sentencia)s?"
+# Sustantivos que señalan la cita misma, no el libro ni una idea.
+_QUOTE_NOUN = r"(?:cita|pasaje|frase|fragmento|sentencia)s?"
 _SEEN = r"(?:citad|mencionad|leid|escuchad|vist|estudiad|analizad|comentad)"
 _WE_SAID = r"(?:citamos|mencionamos|leimos|vimos|dijimos|senalamos|escuchamos|cite|mencione|lei)\b"
 ACKNOWLEDGEMENT_RE = re.compile("|".join((
@@ -32,6 +34,14 @@ ACKNOWLEDGEMENT_RE = re.compile("|".join((
     rf"\bcomo (?:ya )?(?:les )?{_WE_SAID}",
     rf"\b{_NOUN}\b[^.!?]{{0,60}}\bque (?:ya )?(?:hemos {_SEEN}|{_WE_SAID})",
     rf"\b(?:volv\w+|vuelv\w+|regres\w+|retom\w+|record\w+|recuerd\w+)\b[^.!?]{{0,40}}\b{_NOUN}\b",
+)))
+# Fórmulas que afirman que esta misma cita ya se usó: falsas en su primera aparición.
+RECALL_CLAIM_RE = re.compile("|".join((
+    r"\bya (?:la |lo |las |los )?(?:hemos |habiamos )?(?:citad\w*|leid\w*|citamos|leimos|cite|lei)\b",
+    r"\bcomo (?:ya )?(?:les )?(?:citamos|leimos|cite|lei)\b",
+    r"\bantes (?:citad|leid)\w*",
+    rf"\b{_QUOTE_NOUN}\b[^.!?]{{0,60}}\bque (?:ya )?(?:hemos {_SEEN}|{_WE_SAID})",
+    rf"\b(?:volv|vuelv|regres|retom)\w+ (?:a |sobre )?(?:la|esta|esa|aquella|nuestra) {_QUOTE_NOUN}\b",
 )))
 TAG_RE = re.compile(r'\[([^\[\]\n]*(?:_|Pag|Pág|Min)[^\[\]\n]*)\](?!\()')
 ELLIPSIS_RE = re.compile(r'\[\s*(?:\.{3}|…)\s*\]|\(\s*(?:\.{3}|…)\s*\)|\.{3}|…')
@@ -55,6 +65,7 @@ class Citation:
     tag: Optional[str]
     start: int
     end: int
+    problem: str = ""         # uso indebido: ver citation_reuse_problems
 
 
 def extract(text: str) -> List[Citation]:
@@ -90,34 +101,69 @@ def extract(text: str) -> List[Citation]:
     return sorted(citations, key=lambda c: c.start)
 
 
-def _acknowledged(text: str, citation: Citation) -> bool:
-    """¿La oración que presenta la cita (o la que la sigue) dice que ya se había usado?"""
+def comment_follows(text: str, citation: Citation) -> bool:
+    """¿La cita ocupa un párrafo propio y el siguiente la comenta (sin traer otra cita)?"""
+    before = text[:citation.start].split("\n\n")[-1]
+    paragraphs = text[citation.start:].split("\n\n")
+    after = TAG_RE.sub("", text[citation.end:].split("\n\n", 1)[0])
+    marks = " \n>.*_\"”»()"
+    if before.strip(marks) or len(after.strip(marks)) >= 10 or len(paragraphs) < 2:
+        return False
+    following = paragraphs[1]
+    return not following.startswith(("#", ">", '"', "“", "«")) and not QUOTE_RE.search(following)
+
+
+def _context(text: str, citation: Citation) -> str:
+    """Lo que presenta la cita y lo que la sigue, sin tildes ni marcas de formato."""
     paragraphs = text[:citation.start].split("\n\n")
     before = paragraphs[-1]
     # La cita abre el párrafo: la presentación está en el anterior.
     if len(before.strip()) < 40 and len(paragraphs) > 1:
         before = f"{paragraphs[-2]} {before}"
-    after = text[citation.end:].split("\n\n", 1)[0]
-    context = f"{before[-400:]} | {after[:150]}"
+    following = text[citation.end:].split("\n\n")
+    after = following[0][:150]
+    # El comentario de una cita en párrafo propio empieza en el párrafo siguiente.
+    if comment_follows(text, citation):
+        after += " " + re.split(r"(?<=[.!?])\s", following[1], maxsplit=1)[0][:200]
+    context = f"{before[-400:]} | {after}"
     plain = unicodedata.normalize("NFKD", context.lower())
     plain = "".join(c for c in plain if not unicodedata.combining(c) and c not in "*_")
-    return bool(ACKNOWLEDGEMENT_RE.search(re.sub(r"\s+", " ", plain)))
+    return re.sub(r"\s+", " ", plain)
 
 
-def unacknowledged_repeats(text: str) -> List[Citation]:
-    """Citas textuales que repiten otra anterior (entera o en parte) sin reconocerlo."""
+def group_uses(quotes: Iterable[Citation]) -> List[Tuple[Citation, int]]:
+    """Cada cita textual con las veces que ya se había usado (entera o en parte)."""
     seen: List[str] = []
-    repeats = []
-    for citation in extract(text):
+    uses = []
+    for citation in quotes:
         if citation.quote is None:
             continue
         if citation.tag is None and len(citation.quote.split()) < MIN_UNTAGGED_REPEAT_WORDS:
             continue
         key = normalize(citation.quote)
-        if any(key in previous or previous in key for previous in seen) and not _acknowledged(text, citation):
-            repeats.append(citation)
+        uses.append((citation, sum(key in previous or previous in key for previous in seen)))
         seen.append(key)
-    return repeats
+    return uses
+
+
+def citation_reuse_problems(text: str) -> List[Citation]:
+    """Citas textuales mal reutilizadas; cada una indica su `problem`.
+
+    false_recall     primera aparición presentada como ya vista
+    unacknowledged   segunda aparición sin decir que se vuelve sobre ella
+    overused         tercera aparición o posterior
+    """
+    problems = []
+    for citation, previous in group_uses(extract(text)):
+        if previous == 0 and RECALL_CLAIM_RE.search(_context(text, citation)):
+            citation.problem = "false_recall"
+        elif previous == 1 and not ACKNOWLEDGEMENT_RE.search(_context(text, citation)):
+            citation.problem = "unacknowledged"
+        elif previous >= 2:
+            citation.problem = "overused"
+        if citation.problem:
+            problems.append(citation)
+    return problems
 
 
 class Corpus:
