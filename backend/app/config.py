@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     # NVIDIA NIM LLM
     NVIDIA_API_KEY: str = ""
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
-    LLM_MODEL: str = "google/gemma-4-31b-it"
+    LLM_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     
     # Los modelos de razonamiento pueden devolver la respuesta vacía si "piensan";
     # None = no enviar el parámetro (modelos que no lo admiten).

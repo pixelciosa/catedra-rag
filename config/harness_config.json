@@ -4,7 +4,7 @@
   "llm": {
     "provider": "nvidia_nim",
     "base_url": "https://integrate.api.nvidia.com/v1",
-    "model": "google/gemma-4-31b-it",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "default_temperature": 0.3,
     "lecturer_temperature": 0.65,
     "editor_temperature": 0.1,

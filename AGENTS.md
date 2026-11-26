@@ -6,7 +6,7 @@ Este documento define las identidades, modelos, parámetros, prompts de sistema,
 
 ## Infraestructura Común de Modelos
 
-* **Modelo Base:** `google/gemma-4-31b-it`
+* **Modelo Base:** `nvidia/nemotron-3.5-super-vl-120b-a12b`
 * **Endpoint Proveedor:** NVIDIA NIM Hosted API (`https://integrate.api.nvidia.com/v1`)
 * **Autenticación:** `NVIDIA_API_KEY` (configurada en `.env`)
 * **Cliente:** Protocolo compatible con OpenAI API (`ChatCompletion`).
@@ -167,4 +167,4 @@ Tus funciones:
 
 ## Restricciones de Modificación de Infraestructura
 
-* **RESTRICCIÓN ABSOLUTA DE MODELO LLM:** El modelo base del ecosistema es estrictamente `google/gemma-4-31b-it`. Bajo ninguna circunstancia se permite a ningún agente autónomo modificar, proponer cambios o degradar esta configuración del modelo en el archivo `.env` o en la configuración central a modelos de menor capacidad (como `llama-3.1-8b-instruct`), ya que se requiere un nivel PhD socrático para la generación de los guiones universitarios. Cualquier intento de cambio de modelo por parte de un agente debe ser rechazado automáticamente.
+* **RESTRICCIÓN ABSOLUTA DE MODELO LLM:** El modelo base del ecosistema es estrictamente `nvidia/nemotron-3.5-super-vl-120b-a12b`. Bajo ninguna circunstancia se permite a ningún agente autónomo modificar, proponer cambios o degradar esta configuración del modelo en el archivo `.env` o en la configuración central a modelos de menor capacidad (como `llama-3.1-8b-instruct`), ya que se requiere un nivel PhD socrático para la generación de los guiones universitarios. Cualquier intento de cambio de modelo por parte de un agente debe ser rechazado automáticamente.

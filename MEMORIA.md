@@ -28,7 +28,7 @@
 ---
 
 ## 3. Infraestructura de Modelos y Proveedores
-* **Modelo Principal:** `google/gemma-4-31b-it` vía endpoint NVIDIA NIM (`https://integrate.api.nvidia.com/v1`).
+* **Modelo Principal:** `nvidia/nemotron-3.5-super-vl-120b-a12b` vía endpoint NVIDIA NIM (`https://integrate.api.nvidia.com/v1`).
 * **Autenticación:** `NVIDIA_API_KEY` almacenada de forma segura en archivo `.env`.
 * **Motor Vectorial:** ChromaDB con 4.042 fragmentos vectorizados (13 libros PDF + 6 transcripciones de YouTube con minutaje).
 
