@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.agents.orchestrator import orchestrator
@@ -41,9 +41,9 @@ class ValidateTextRequest(BaseModel):
 
 class PublishLessonRequest(BaseModel):
     theme_number: int
-    theme_slug: str
+    theme_slug: str = Field(pattern=r"^[A-Za-z0-9_-]{1,120}$")
     content: str
-    version: str = "v1.0.0"
+    version: str = Field(default="v1.0.0", pattern=r"^v\d+\.\d+\.\d+$")
     summary: str = "Aprobada por el usuario"
 
 def _build_lesson_response(topic_number: int, content: str, is_published: bool = False, filename: str = "") -> Dict[str, Any]:
@@ -297,7 +297,19 @@ def validate_markdown(req: ValidateTextRequest):
     }
 
 @app.post("/api/lessons/publish")
-def publish_lesson(req: PublishLessonRequest):
+async def publish_lesson(req: PublishLessonRequest):
+    # La validación se repite en el servidor: no se confía en el estado del cliente.
+    format_valid, format_violations = MarkdownLinter.validate(req.content)
+    fact_valid, citation_results, fact_summary = await CitationAuditor.audit_with_paraphrases(
+        req.content, harness_engine.judge.generate_response)
+    if not (format_valid and fact_valid):
+        raise HTTPException(status_code=422, detail={
+            "message": "La lección no supera las validaciones y no se publicó.",
+            "format_valid": format_valid,
+            "format_summary": MarkdownLinter.get_summary_report(format_violations),
+            "fact_valid": fact_valid,
+            "fact_summary": fact_summary,
+        })
     published_path = orchestrator.publish_approved_lesson(
         theme_number=req.theme_number,
         theme_slug=req.theme_slug,

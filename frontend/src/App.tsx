@@ -293,6 +293,13 @@ Síntesis y lectura preparatoria.`;
         })
       });
       const data = await res.json();
+      if (!res.ok) {
+        const detail = data.detail || {};
+        const reason = [detail.message || `Error ${res.status}`, detail.format_valid === false ? detail.format_summary : '', detail.fact_valid === false ? detail.fact_summary : ''].filter(Boolean).join('\n');
+        addLog(`❌ ${reason}`);
+        alert(detail.message || 'No se pudo publicar la lección.');
+        return;
+      }
       addLog(`🏛️ LECCIÓN PUBLICADA: ${data.filename} archivada y registrada en CHANGELOG.md.`);
       alert(`¡Lección archivada y publicada exitosamente como ${data.filename}!`);
       loadTopicContent(selectedTopic);
