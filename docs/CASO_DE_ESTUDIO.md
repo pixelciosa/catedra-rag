@@ -76,13 +76,33 @@ La misma lectura manual reveló que el revisor de paráfrasis rechazaba afirmaci
 
 El error grave fue aceptar una afirmación que invertía la tesis de Aristóteles sobre leyes y jueces, con un motivo que decía lo contrario del veredicto.
 
+## Segunda iteración: que además se pueda dar en clase
+
+Una lección aprobada resultó, al leerla, circular y con un fragmento del libro pegado sin comillas. Se añadieron controles de integridad, un banco de frases completas, un guion previo, redacción por partes y revisión de cada parte. La extensión objetivo pasó a 35.000-42.000 caracteres.
+
+| Tema 8 | Antes | Después |
+| :--- | ---: | ---: |
+| Caracteres | 53.803 | 38.173 |
+| «Debemos» | 29 | 0 |
+| Párrafos de más de 80 palabras | 59 | 11 |
+| Frases propias repetidas | 21 | 0 |
+| Personajes sin presentar | 1 | 1 |
+| Llamadas al modelo | 7 | 23 |
+| Tokens (entrada + salida) | 84.177 | 200.265 |
+| Tiempo | 124 s | 259 s |
+
+* «Antes» es `tema8_reuso`; «después», `voz_aula_v2`. Una sola ejecución de cada uno.
+* En `voz_aula_final` (temas 8, 7 y 2) las tres lecciones quedaron en rango, pero ninguna era publicable: citas del banco copiadas sin comillas (temas 8 y 2) y un reconocimiento de repetición que el detector no entendía (tema 7). Tras corregirlo, los textos guardados de 8 y 7 pasan y el 2 conservaba un párrafo; solo el tema 8 se volvió a generar.
+* Los detectores se ajustaron mirando estas mismas salidas: no hay conjunto de prueba independiente.
+* El tema 2 tardó 590 s (51 llamadas), al borde del límite de 600 s del proxy.
+
 ## Limitaciones
 
 * **Muestra pequeña:** 5 lecciones y una sola ejecución por corrida, con temperatura 0,75. No hay estimación de varianza.
 * **Se cita menos:** de 13 citas textuales finales en la línea base a 9, y una lección no tiene ninguna (se sostiene en paráfrasis). La precisión mejoró; la densidad de citas no.
 * **El tema 13 no aprueba:** solo 1 cita verificada de las 3 exigidas.
 * **Sin cobertura:** atribuciones sin comillas ni firma, y citas de menos de 6 palabras.
-* **Extensión:** las lecciones miden unos 45.000 caracteres; la especificación pide entre 12.000 y 20.000.
+* **Extensión:** en estas corridas las lecciones medían unos 45.000 caracteres frente a los 12.000-20.000 de la especificación de entonces.
 * **Evaluaciones propias:** las consultas y los casos del revisor los redactó el mismo asistente de IA que hizo los cambios, sin revisión independiente.
 * **Decisión tomada mirando el conjunto de prueba:** anteponer autor y obra se decidió tras ver los resultados. Sin ese cambio, `hit@8` era 0,56 (frente a 0,53) y el contexto del libro correcto 55% (frente a 93%).
 * **Lecciones previas:** las 6 lecciones de `WIP Lecciones pre aprobadas.md` no superan la nueva auditoría.
