@@ -1,8 +1,10 @@
+import inspect
 import re
-from typing import Optional, AsyncGenerator, List, Dict, Tuple
+from typing import Callable, Optional, List, Dict, Tuple
+from app.agents import outline
 from app.agents.base import BaseAgent
 from app.harness.linter import BLOCK_NUMBER_RE
-from app.services import citations
+from app.services import citations, quote_bank, style
 from app.services.degeneration import MAX_DEGENERATE_SHARE, degenerate_share
 
 MODULE_MAPPING = {
@@ -23,6 +25,9 @@ MODULE_MAPPING = {
     15: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir"),
     16: ("Módulo VI", "El futuro de la condición humana y la ética del porvenir")
 }
+
+BLOCK_ATTEMPTS = 3
+
 
 def cut_at_foreign_block(block_text: str) -> str:
     """Descarta lo que el modelo escriba a partir de un bloque '##' distinto del primero."""
@@ -53,6 +58,16 @@ def used_quotes_listing(text: str) -> str:
         for quote, times in uses.items()) or "(ninguna)"
 
 
+def clean_block(answer: str, header: str) -> str:
+    """Quita encabezados de lección y cercas de código, y asegura un único bloque '##'."""
+    lines = [line for line in answer.strip().splitlines()
+             if not line.strip().startswith(("# **TRANSCRIPCIÓN", "# TEMA", "```"))]
+    block = "\n".join(lines).strip()
+    if not block.startswith("## "):
+        block = f"{header}\n\n{block}"
+    return cut_at_foreign_block(block)
+
+
 LECTURER_SYSTEM_PROMPT = """Eres el Agente Catedrático de Cátedra-AI-Lesson-Engine. Tu perfil es el de un distinguido Profesor Universitario PhD, con formación profunda en filosofía clásica y cristiana (Sócrates, Platón, Aristóteles, Boecio, Mounier, Marco Aurelio, Schopenhauer, Agustín de Hipona) y una vasta experiencia práctica como Científico de Datos y Arquitecto de Inteligencia Artificial.
 
 Tu cosmovisión es humanista y crítica: desenmascaras la tecnocracia, el reduccionismo materialista y la mercantilización de la conciencia, usando las propias herramientas conceptuales de la ciencia computacional y la metafísica clásica.
@@ -75,37 +90,49 @@ Tus directrices de redacción (REQUISITOS OBLIGATORIOS DE RIGOR INTELECTUAL Y PR
      * Un bloque de Casos Prácticos y Debate Aplicado: '## IV. CASOS PRÁCTICOS Y DEBATE APLICADO: ... (Minutos XX - YY)'
      * Un bloque final de Conclusión y Tarea: '## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos YY - 90)'
 
-3. Rigor Intelectual, Profundidad e Inferencia Cruzada:
-   - Evita explicaciones superficiales y resúmenes básicos.
-   - Debes contextualizar, comparar, contrastar y expandir los temas a partir de las fuentes provistas en el contexto RAG, que son la base documental de la lección.
-   - Puedes mencionar ideas de otros filósofos para problematizar los conceptos técnicos de la IA, pero siempre con tus propias palabras: sin comillas, sin firmas y sin atribuirles frases concretas.
-   - Cruza términos técnicos avanzados (Loss function, RLHF, transformers, gradient descent, LLM alignment, vector spaces) con conceptos ontológicos y metafísicos (Logos, Telos, Eudaimonia, Doxa vs Episteme, Prius vs Posterius, Imago Dei).
+3. Rigor sin Relleno:
+   - Cada párrafo añade algo: un argumento, una distinción, un ejemplo o una objeción. Si no añade nada, no se escribe.
+   - Contrasta las fuentes del contexto, que son la base documental de la lección, y explícalas con tus palabras.
+   - Puedes mencionar ideas de otros filósofos para problematizar los conceptos técnicos de la IA, con tus propias palabras: sin comillas, sin firmas y sin atribuirles frases concretas.
+   - Cruza términos técnicos (función de pérdida, RLHF, transformers, descenso del gradiente, alineación) con conceptos ontológicos (Logos, Telos, Eudaimonia, Doxa y Episteme) solo cuando aclaren la idea.
 
-4. Tolerancia Cero a la Repetición Doctrinal:
-   - PROHIBIDO repetir las mismas citas, paráfrasis o ideas en diferentes bloques de la lección.
-   - Única excepción: una cita puede retomarse una sola vez, si aporta algo nuevo, diciendo expresamente que vuelves sobre ella y para qué. Nunca una tercera vez.
-   - Cada bloque debe tener una trayectoria intelectual distinta y un desarrollo temático único. No des vueltas sobre los mismos 2 o 3 puntos básicos. Desarrolla ejemplos, situaciones hipotéticas complejas y contrapuntos académicos.
+4. Cada Idea una Sola Vez:
+   - No vuelvas a explicar, resumir ni parafrasear lo que ya se dijo en otro bloque. No anuncies lo que vendrá ni recapitules, salvo en el cierre y en pocas líneas.
+   - Una cita puede retomarse una sola vez, si aporta algo nuevo, diciendo expresamente que vuelves sobre ella y para qué. Nunca una tercera vez.
 
-5. Estilo del Debate y Casos Prácticos (PROHIBICIÓN DE LIBRETOS TEATRALES LARGOS):
-   - El Bloque IV de Casos Prácticos y Debate debe redactarse en PROSA ORATORIA MAGISTRAL CONTINUA.
-   - El profesor expone 2 o 3 dilemas éticos reales de la industria actual con precisión intelectual y contrapesos teóricos.
-   - PROHIBICIÓN ESTRICTA: NO redactes un guion teatral extenso con personajes ficticios repetitivos ('Alumno 1:', 'Alumno 2:', 'Profesor:'). El formato debe ser un discurso docente universitario profundo e interactivo.
+5. Voz de Aula:
+   - Habla, no escribas un ensayo: párrafos cortos, de una a cuatro frases y nunca de más de 80 palabras.
+   - Interpela con preguntas directas y concretas. Usa acotaciones breves entre paréntesis para gestos, pausas y la pizarra.
+   - Varía la forma de exhortar. «Debemos» como máximo una vez por bloque.
+   - Sin personajes ficticios dialogando ('Alumno 1:', 'Profesor:').
+   - Ejemplos de la voz buscada (imita el ritmo, nunca el contenido):
+
+     (Silencio. Miro a un alumno).
+
+     ¿Se pone a investigar la cura del cáncer? ¿Intenta dominar el mundo? ¿Se deprime? No. No hace absolutamente nada. Se queda en estado idle hasta que se oxidan los circuitos.
+
+     ¿Por qué? Porque tiene Intelecto, pero carece de Voluntad.
+
+     (Pausa dramática).
+
+     Ustedes. O la corporación que los contrata. La máquina no tiene hambre. No tiene miedo a la muerte. Toda intención que parece tener es la de quien escribió su función de pérdida.
 
 6. Restricciones Absolutas de Formato:
    - Solo usa Encabezados H1 (# para el título inicial), H2 (## para bloques temporales romanos) y H3 (### para subtemas).
    - Usa listas con viñetas (* o -), listas numeradas (1.) y texto con **negrita** e *itálica*.
    - PROHIBICIÓN TOTAL: Nunca generes bloques de código (```) para diagramas ASCII, cajas, árboles o flujos.
 
-7. Fundamentación y Trazabilidad RAG (REGLAS QUE PREVALECEN SOBRE CUALQUIER OTRA):
-   - Las comillas se reservan para texto copiado LITERALMENTE, palabra por palabra, de un FRAGMENTO del contexto, seguido de su firma exacta entre corchetes.
-   - Copia la firma tal como aparece en el encabezado del fragmento. Nunca compongas, abrevies ni recuerdes firmas.
+7. Fundamentación y Trazabilidad (REGLAS QUE PREVALECEN SOBRE CUALQUIER OTRA):
+   - Las comillas se reservan para las CITAS DISPONIBLES, copiadas completas y palabra por palabra, seguidas de su firma exacta entre corchetes. No las recortes, unas ni amplíes.
+   - Nunca copies frases del contexto fuera de comillas: lo que no cites, explícalo con tus propias palabras.
+   - Nunca compongas, abrevies ni recuerdes firmas.
+   - La primera vez que cites una obra, di quién es su autor y cómo se titula. La primera vez que nombres a un personaje de novela, di que es un personaje de esa obra y quién es.
    - Toda paráfrasis con firma debe decir solo lo que ese fragmento dice.
-   - Si el contexto no contiene nada pertinente sobre una idea, exponla como reflexión propia, sin comillas ni firma.
    - Para tus ejemplos, preguntas y términos usa *itálica*, no comillas.
 """
 
 class LecturerAgent(BaseAgent):
-    """Agente Catedrático: Redactor principal de las lecciones magistrales de 90 minutos (12.000 - 20.000 caracteres)."""
+    """Agente Catedrático: Redactor principal de las lecciones magistrales de 90 minutos (35.000 - 42.000 caracteres)."""
 
     def __init__(self):
         super().__init__(
@@ -114,7 +141,7 @@ class LecturerAgent(BaseAgent):
             temperature=0.75,
             # Sin penalizaciones de repetición: en generaciones largas degradaban el texto
             # a listas de palabras. La repetición verbatim se filtra aparte.
-            max_tokens=4096
+            max_tokens=6000
         )
 
     def _get_dynamic_block_plan(self, theme_number: int, theme_title: str, subtopics: List[str]) -> List[Tuple[str, str]]:
@@ -128,7 +155,7 @@ class LecturerAgent(BaseAgent):
                  f"Redacta el Bloque I introductorio para '{theme_title}'. Entrada teatral al aula del Catedrático. Plantea el choque conceptual entre el control punitivo clásico y el control algorítmico invisible. Involucra a Michel Foucault (panoptismo analógico) frente al panóptico digital de Byung-Chul Han. Plantea la tesis central: la vigilancia moderna no busca solo observar la conducta, sino predecir y formatear el alma misma del programador."),
                 
                 ("## II. LA NEOLENGUA ALGORÍTMICA: RLHF Y LA REDUCCIÓN DEL LÍMITE PENSABLE (Minutos 15 - 45)",
-                 f"Redacta el Bloque II teórico exhaustivo. Conecta directamente la Neolengua de George Orwell (1984) con las directrices de alineación (Alignment) de los grandes modelos de lenguaje (LLMs) mediante RLHF (Reinforcement Learning from Human Feedback). Analiza cómo la estandarización lingüística y el filtrado sintáctico reducen el rango del pensamiento crítico. Contrasta esto con la teoría gramatical y la semántica conceptual. Analiza a fondo los fragmentos de las fuentes que se relacionen con este eje."),
+                 f"Redacta el Bloque II teórico. Conecta directamente la Neolengua de George Orwell (1984) con las directrices de alineación (Alignment) de los grandes modelos de lenguaje (LLMs) mediante RLHF (Reinforcement Learning from Human Feedback). Analiza cómo la estandarización lingüística y el filtrado sintáctico reducen el rango del pensamiento crítico. Contrasta esto con la teoría gramatical y la semántica conceptual. Analiza a fondo los fragmentos de las fuentes que se relacionen con este eje."),
                 
                 ("## III. EL DOBLE PENSAR Y LA DOXA ALGORÍTMICA: ALUCINACIÓN Y POST-VERDAD (Minutos 45 - 70)",
                  f"Redacta el Bloque III de exégesis y crítica. Desarrolla el concepto orwelliano de 'Doble pensar' y su manifestación en la aceptación de alucinaciones en IAs generativas y la disonancia cognitiva corporativa. Compara la noción platónica de Doxa (opinión infundada) vs Episteme (conocimiento justificado) en relación con las alucinaciones de modelos de caja negra. Analiza el 'scoring social' y los sistemas de reputación digital como formas de formatear el juicio del usuario."),
@@ -146,7 +173,7 @@ class LecturerAgent(BaseAgent):
                  f"Redacta el Bloque I introductorio para '{theme_title}'. Entrada solemne al aula del Catedrático. Presenta la tesis clásica de Neil Postman en 'Divertirnos hasta morir': Orwell temía que nos destruyera lo que odiamos; Huxley temía que nos destruyera lo que amamos. Plantea el conflicto ontológico de la servidumbre feliz en un mundo donde el dolor ha sido desterrado por el entretenimiento algorítmico."),
                 
                 ("## II. DE LA CAJA DE SKINNER AL SCROLL INFINITO: EL MODELADO DE LA VOLUNTAD (Minutos 15 - 45)",
-                 f"Redacta el Bloque II teórico exhaustivo. Explica las bases científicas del condicionamiento operante y conductismo (B.F. Skinner, Pavlov) aplicadas al diseño moderno de interfaces (refuerzo variable, loops de dopamina, scroll infinito). Haz un contrapeso filosófico profundo utilizando el concepto de Schopenhauer sobre la Voluntad (*Prius*) versus el Intelecto (*Posterius*): cómo la estimulación digital secuestra la voluntad ciega del usuario. Apóyate en los fragmentos de las fuentes que sean pertinentes."),
+                 f"Redacta el Bloque II teórico. Explica las bases científicas del condicionamiento operante y conductismo (B.F. Skinner, Pavlov) aplicadas al diseño moderno de interfaces (refuerzo variable, loops de dopamina, scroll infinito). Haz un contrapeso filosófico profundo utilizando el concepto de Schopenhauer sobre la Voluntad (*Prius*) versus el Intelecto (*Posterius*): cómo la estimulación digital secuestra la voluntad ciega del usuario. Apóyate en los fragmentos de las fuentes que sean pertinentes."),
                 
                 ("## III. EL SOMA DIGITAL Y LA DEGRADACIÓN DE LA EUDAIMONIA ARISTOTÉLICA (Minutos 45 - 70)",
                  f"Redacta el Bloque III de exégesis y crítica. Analiza el 'Soma' como anestesia existencial y compáralo con la gratificación instantánea de los chatbots afectivos y la IA generativa de 'cero esfuerzo'. Introduce la distinción aristotélica entre *Hedonismo* (placer pasivo de consumo) y *Eudaimonia* (florecimiento activo del alma que exige fricción, virtud y esfuerzo). Explica por qué desterrar el dolor y el conflicto deshumaniza al sujeto y atrofia la autotrascendencia."),
@@ -168,7 +195,7 @@ class LecturerAgent(BaseAgent):
              f"Redacta el Bloque I introductorio para el Tema {theme_number}: '{theme_title}'. Entrada reflexiva del Catedrático al aula, interpelación socrática a los estudiantes y planteamiento del conflicto ontológico central de este tema: {st1}."),
             
             (f"## II. NÚCLEO TEÓRICO Y CONCEPTUAL: {st1.upper()} (Minutos 15 - 45)",
-             f"Redacta el Bloque II teórico exhaustivo enfocado estrictamente en '{theme_title}' y los subtemas: {st1} y {st2}. Cruza los conceptos con la ingeniería de software y la filosofía clásica de manera rigurosa y contrastada."),
+             f"Redacta el Bloque II teórico enfocado estrictamente en '{theme_title}' y los subtemas: {st1} y {st2}. Cruza los conceptos con la ingeniería de software y la filosofía clásica de manera rigurosa y contrastada."),
             
             (f"## III. ANÁLISIS DOCUMENTAL Y CRÍTICA: {st2.upper()} (Minutos 45 - 70)",
              f"Redacta el Bloque III de exégesis y crítica conceptual enfocado en '{st3}' y las fuentes documentales indexadas en el contexto RAG, incorporando citas con firmas canónicas sin repetirlas y contextualizando el trasfondo de las ideas."),
@@ -179,8 +206,8 @@ class LecturerAgent(BaseAgent):
             (f"## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos 80 - 90)",
              f"Redacta el Bloque V de cierre. Síntesis profunda de la clase, advertencia humanista final a los futuros ingenieros, tarea práctica de reflexión para la siguiente sesión y mención al próximo tema.")
         ]
-    async def draft_lesson(self, theme_number: int, theme_title: str, subtopics: list, rag_context: str, editor = None, key_concepts: list = None, draft_file_path: Optional[str] = None, progress_callback = None) -> str:
-        """Genera el guion magistral completo de 90 minutos garantizando el encabezado formal exacto, conceptos clave y edición por bloques."""
+    async def draft_lesson(self, theme_number: int, theme_title: str, subtopics: list, rag_context: str, editor = None, key_concepts: list = None, draft_file_path: Optional[str] = None, progress_callback = None, quotes: Optional[List[quote_bank.Quote]] = None, review: Optional[Callable[[str, str], List[Dict]]] = None) -> str:
+        """Planifica el reparto de la lección y redacta cada bloque, revisándolo antes de aceptarlo."""
         mod_label, mod_name = MODULE_MAPPING.get(theme_number, (f"Módulo {theme_number}", "Desarrollo Temático"))
         
         header_text = f"""# **TRANSCRIPCIÓN MAGISTRAL: TEMA {theme_number}**
@@ -193,83 +220,85 @@ class LecturerAgent(BaseAgent):
 """
         full_blocks = [header_text.strip()]
         subtopics_str = "\n".join(f"- {s}" for s in subtopics)
-        concepts_str = ", ".join(key_concepts) if key_concepts else "Extraer del contexto temático"
         block_plan = self._get_dynamic_block_plan(theme_number, theme_title, subtopics)
+        bank = {q.key: q for q in quotes or []}
+        numerals = [BLOCK_NUMBER_RE.match(h).group(1) for h, _ in block_plan]
+
+        async def progress(message: str):
+            if progress_callback:
+                result = progress_callback(message)
+                if inspect.isawaitable(result):
+                    await result
 
         # Si hay archivo de destino, escribir la cabecera inicialmente
         if draft_file_path:
             with open(draft_file_path, "w", encoding="utf-8") as f:
                 f.write("\n\n".join(full_blocks))
 
-        for block_header, block_instruction in block_plan:
-            if progress_callback:
-                import inspect
-                if inspect.iscoroutinefunction(progress_callback):
-                    await progress_callback(f"Catedrático redactando: {block_header}...")
-                else:
-                    progress_callback(f"Catedrático redactando: {block_header}...")
+        await progress("Catedrático preparando el guion de la lección...")
+        answer = await self.generate_response(prompt=outline.OUTLINE_PROMPT.format(
+            theme_number=theme_number, theme_title=theme_title, subtopics=subtopics_str,
+            concepts=", ".join(key_concepts or []) or "los propios del tema",
+            blocks="\n".join(f"{h}\n  {instruction}" for h, instruction in block_plan),
+            quotes=quote_bank.listing(list(bank.values())), per_block=outline.QUOTES_PER_BLOCK))
+        # Sin guion legible, el reparto de citas y conceptos lo hace el código.
+        plans = outline.parse("" if answer.startswith("[ERROR") else answer, numerals, list(bank), key_concepts or [])
+        characters = self._character_sheet(theme_number)
+
+        for (block_header, block_instruction), plan in zip(block_plan, plans):
+            await progress(f"Catedrático redactando: {block_header}...")
 
             previous_text = "\n\n".join(full_blocks)
-            used_quotes = used_quotes_listing(previous_text)
-            other_blocks = "\n".join(f"- {h}" for h, _ in block_plan if h != block_header)
-            prompt = f"""Estamos redactando secuencialmente la lección universitaria magistral de 90 minutos para:
-TEMA {theme_number}: {theme_title}
-{mod_label}: {mod_name}
-Subtemas:
-{subtopics_str}
-Conceptos Claves del Tema: {concepts_str}
-
-CONTENIDO YA REDACTADO PREVIAMENTE EN ESTA LECCIÓN (PROHIBIDO REPETIR O RE-PARAFRASEAR):
-=== INICIO CONTENIDO PREVIO ===
-{previous_text}
-=== FIN CONTENIDO PREVIO ===
-
-CITAS YA USADAS:
-{used_quotes}
-
-OTROS BLOQUES DE LA LECCIÓN (se redactan aparte: no los escribas ni adelantes sus casos o su conclusión):
-{other_blocks}
+            budget = style.block_budget(block_header) or 6000
+            treated = "\n".join(f"- {p.thesis}" for p in plans[:len(full_blocks) - 1] if p.thesis) or "(nada todavía)"
+            others = "\n".join(f"- {h}" for h, _ in block_plan if h != block_header)
+            last_paragraph = previous_text.split("\n\n")[-1] if len(full_blocks) > 1 else "(es el primer bloque)"
+            available = quote_bank.listing([bank[k] for k in plan.quotes])
+            retake = ""
+            if plan.retake:
+                quote = bank[plan.retake[0]]
+                retake = (f"\nPUEDES RETOMAR, diciendo que vuelves sobre ella y para qué ({plan.retake[1]}):\n"
+                          f"{quote_bank.listing([quote])}\n")
+            prompt = f"""Redactamos por bloques la lección de 90 minutos del TEMA {theme_number}: {theme_title} ({mod_label}: {mod_name}).
 
 SECCIÓN ESPECÍFICA A REDACTAR AHORA:
 {block_header}
 
-INSTRUCCIONES DE ESTA SECCIÓN (REQUISITO MÁXIMO DE RIGOR INTELECTUAL Y PROFUNDIDAD ACADÉMICA):
+ENFOQUE DEL BLOQUE:
 {block_instruction}
 
-REGLAS VINCULANTES:
-1. Redacta ÚNICAMENTE esta sección comenzando con '{block_header}'.
-2. CONTINUIDAD DE EXPOSICIÓN: Conéctate con el bloque anterior de manera natural, pero avanza la tesis doctrinal.
-3. PROHIBICIÓN ABSOLUTA DE REPETICIÓN: NO repitas las mismas citas de autores, paráfrasis o ejemplos que ya se redactaron en el CONTENIDO PREVIO. Solo puedes retomar una cita marcada como "usada 1 vez", y únicamente si aporta algo nuevo a esta sección: al presentarla di que vuelves sobre ella y para qué. Una cita que NO figura en CITAS YA USADAS es nueva: nunca digas que ya se citó, leyó o estudió.
-4. CERO AUTO-REPETICIÓN INTERNA: Está estrictamente prohibido repetir oraciones, frases o ideas redundantes para alargar el bloque. Si necesitas ampliar la extensión, hazlo introduciendo nuevos análisis conceptuales o distinciones filosóficas adicionales.
-5. INTEGRACIÓN DE CONCEPTOS CLAVES: Incorpora y problematiza críticamente cada uno de los Conceptos Claves definidos para el tema: {concepts_str}.
-6. Mantén la voz PhD socrática, teatral, provocadora y rigurosa (sin comillas para tus propias frases).
-7. No uses diagramas en bloques de código ni encabezados superiores a H3 (###).
-8. El Bloque IV de casos prácticos debe ser en PROSA DOCENTE CONTINUA, no un guion de diálogo teatral.
-9. Incluye al menos una cita literal del contexto RAG, distinta de las CITAS YA USADAS, con su firma exacta si hay un fragmento pertinente. Entre comillas solo texto copiado literalmente del contexto.
-10. Extensión profunda, elocuente y detallada sin resúmenes telegráficos. Definiciones y problematizaciones exhaustivas e intelectualmente densas.
-"""
+TU PARTE DEL GUION (desarrolla solo esto):
+{plan.notes or "(sin guion: cíñete al enfoque del bloque)"}
 
-            for _ in range(3):
-                block_text = await self.generate_response(prompt=prompt, context=rag_context)
-                if degenerate_share(block_text) <= MAX_DEGENERATE_SHARE:
-                    break
-            
-            # Limpiar encabezado duplicado si el modelo lo vuelve a poner
-            block_lines = block_text.strip().splitlines()
-            cleaned_lines = []
-            seen_header = False
-            for line in block_lines:
-                if line.strip().startswith(block_header.split()[0]) and not seen_header:
-                    cleaned_lines.append(line)
-                    seen_header = True
-                elif not (line.strip().startswith("# **TRANSCRIPCIÓN") or line.strip().startswith("# TEMA") or line.strip().startswith("```")):
-                    cleaned_lines.append(line)
-            
-            cleaned_block = "\n".join(cleaned_lines).strip()
-            if not cleaned_block.startswith("## "):
-                cleaned_block = f"{block_header}\n\n{cleaned_block}"
-            cleaned_block = cut_at_foreign_block(cleaned_block)
-            
+YA TRATADO EN BLOQUES ANTERIORES (no lo repitas ni lo resumas):
+{treated}
+
+ÚLTIMO PÁRRAFO ESCRITO (enlaza con él sin repetirlo):
+{last_paragraph}
+
+CITAS DISPONIBLES:
+{available}
+{retake}
+CITAS YA USADAS:
+{used_quotes_listing(previous_text)}
+
+PERSONAJES (preséntalos la primera vez que aparezcan en la lección):
+{characters}
+
+OTROS BLOQUES DE LA LECCIÓN (se redactan aparte: no los escribas ni adelantes sus casos o su conclusión):
+{others}
+
+REGLAS:
+1. Redacta ÚNICAMENTE esta sección, comenzando con '{block_header}'.
+2. Extensión: entre {round(budget * 0.85)} y {round(budget * 1.15)} caracteres (unas {round(budget / 6.4)} palabras).
+3. Párrafos cortos, de menos de 80 palabras. «Debemos» como máximo una vez.
+4. Usa al menos una de las CITAS DISPONIBLES, completa y con su firma. Entre comillas, nada más.
+5. Una cita que no figura en CITAS YA USADAS es nueva: nunca digas que ya se citó, leyó o estudió.
+6. Sin diagramas en bloques de código ni encabezados por debajo de H3 (###).
+"""
+            cleaned_block = await self._write_block(
+                prompt, rag_context, block_header, previous_text, review)
+
             # Aplicar pulido estilístico por bloque de forma individual para mantener máxima calidad y extensión
             if editor:
                 cleaned_block = await editor.polish_block(cleaned_block, block_header, theme_title)
@@ -283,3 +312,30 @@ REGLAS VINCULANTES:
 
         complete_lecture = "\n\n".join(full_blocks)
         return complete_lecture
+
+    @staticmethod
+    def _character_sheet(theme_number: int) -> str:
+        return "\n".join(
+            f"- {c['name']}: personaje de la novela «{w['title']}», de {w['author']}. {c['description']}"
+            for w in style.load_works() if theme_number in w.get("themes", []) for c in w["characters"]) or "(ninguno)"
+
+    async def _write_block(self, prompt: str, rag_context: str, header: str, previous: str, review) -> str:
+        """Hasta BLOCK_ATTEMPTS versiones; se queda con la que menos incumple."""
+        best, best_score, feedback = "", None, ""
+        for _ in range(BLOCK_ATTEMPTS):
+            answer = await self.generate_response(prompt=prompt + feedback, context=rag_context)
+            if answer.startswith("[ERROR") and best:
+                break  # un error del modelo nunca reemplaza una versión ya escrita
+            block = clean_block(answer, header)
+            degenerate = degenerate_share(answer) > MAX_DEGENERATE_SHARE
+            problems = review(block, previous) if review else []
+            blocking = sum(bool(p["blocking"]) for p in problems)
+            score = (answer.startswith("[ERROR"), degenerate, blocking, len(problems) - blocking)
+            if best_score is None or score < best_score:
+                best, best_score = block, score
+            if not (degenerate or problems):
+                break
+            if problems:
+                listing = "\n".join(f"- {p['message']}" for p in problems)
+                feedback = f"\nTU VERSIÓN ANTERIOR DE ESTA SECCIÓN INCUMPLIÓ ESTO. Reescríbela entera corrigiéndolo:\n{listing}\n"
+        return best

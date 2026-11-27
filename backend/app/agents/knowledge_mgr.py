@@ -130,17 +130,25 @@ class KnowledgeManagerAgent(BaseAgent):
         with open(catalog_path, "w", encoding="utf-8") as f:
             f.write("\n".join(content))
 
-    def retrieve_context_for_theme(self, queries: List[str], top_k: int = 5) -> str:
-        """Recupera fragmentos para cada consulta, sin duplicados, con sus firmas."""
+    def retrieve_fragments(self, queries: List[str], top_k: int = 5) -> List[Dict[str, Any]]:
+        """Fragmentos para cada consulta, sin duplicados."""
         found: Dict[str, Dict[str, Any]] = {}
         for query in queries:
             for r in rag_service.search(query_text=query, n_results=top_k):
                 found.setdefault(r["text"], r)
-        if not found:
+        return list(found.values())
+
+    def retrieve_context_for_theme(self, queries: List[str], top_k: int = 5) -> str:
+        """Recupera fragmentos para cada consulta, sin duplicados, con sus firmas."""
+        return self.format_context(self.retrieve_fragments(queries, top_k))
+
+    @staticmethod
+    def format_context(fragments: List[Dict[str, Any]]) -> str:
+        if not fragments:
             return "No hay fragmentos en el índice. No incluyas citas textuales ni firmas."
 
         context_parts = []
-        for r in found.values():
+        for r in fragments:
             sig = r.get("signature", "").strip("[]")
             author = r.get("metadata", {}).get("author", "")
             context_parts.append(f"--- FRAGMENTO [{sig}] (Autor: {author}) ---\n{r.get('text', '').strip()}")

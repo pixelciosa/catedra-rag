@@ -32,6 +32,8 @@ def test_lecturer_never_repeats_blocks_and_lists_used_quotes(monkeypatch):
     prompts = []
 
     async def generate(prompt, context=None):
+        if "SECCIÓN ESPECÍFICA" not in prompt:
+            return "sin guion"
         prompts.append(prompt)
         header = prompt.split("SECCIÓN ESPECÍFICA A REDACTAR AHORA:\n")[1].split("\n")[0]
         return f'{header}\n\n"{QUOTE}" {TAG}.\n\n## VI. ADELANTADO (Minutos 85 - 90)\n\nNo debe quedar.'
