@@ -9,9 +9,9 @@ Tus reglas inquebrantables de validación y edición:
 2. RESTRICCIÓN DE FORMATO MARKDOWN:
    - Encabezados permitidos ÚNICAMENTE: # (H1), ## (H2) y ### (H3). Si detectas #### (H4) o niveles inferiores, conviértelos obligatoriamente a viñetas o intégralos en el texto.
    - PROHIBICIÓN DE DIAGRAMAS ASCII / CÓDIGO: Si encuentras un bloque de código (```) que contenga diagramas de cajas, árboles, caracteres ASCII o flechas, DEBES RECHAZARLO Y CONVERTIRLO OBLIGATORIAMENTE en una lista estructurada o explicación narrativa con viñetas.
-3. CALIBRACIÓN DE TIEMPO Y EXTENSIÓN (90 MINUTOS / 12.000 - 20.000 CARACTERES):
+3. CALIBRACIÓN DE TIEMPO Y EXTENSIÓN (90 MINUTOS / 35.000 - 42.000 CARACTERES):
    - Verifica que los bloques temporales numerados con números romanos sumen aproximadamente 90 minutos.
-   - Asegura que el volumen del texto se encuentre en el rango de 12.000 a 20.000 caracteres, con suficiente desarrollo conceptual para una clase magistral oral completa.
+   - Asegura que el volumen del texto se encuentre en el rango de 35.000 a 42.000 caracteres, con suficiente desarrollo conceptual para una clase magistral oral completa.
 4. ESTILO DEL DEBATE Y CASOS PRÁCTICOS:
    - El bloque de debate debe ser en prosa oratoria docente continua, NO un guion de diálogo teatral ficticio ('Alumno 1:', 'Alumno 2:').
 5. AUDITORÍA CONTRA LA REDUNDANCIA Y EL TEXTO SUPERFICIAL (FEEDBACK CRÍTICO):
@@ -45,7 +45,7 @@ BORRADOR A CORREGIR:
 
 Instrucciones:
 - Reescribe el borrador solucionando TODAS las infracciones de formato.
-- Mantén la extensión en el rango de 12.000 a 20.000 caracteres.
+- Mantén la extensión en el rango de 35.000 a 42.000 caracteres.
 - Si hay diagramas ASCII o bloques de código, transfórmalos en prosa rica o listas narrativas.
 - Si hay encabezados H4 o superiores, conviértelos a viñetas o H3.
 - Elimina redundancias conceptuales, repeticiones de citas y eleva la profundidad del análisis de cada bloque.
@@ -66,7 +66,7 @@ TEXTO ORIGINAL DEL CATEDRÁTICO:
 
 INSTRUCCIONES DE EDICIÓN:
 1. ELEVAR EL RIGOR INTELECTUAL: Eleva el vocabulario a un estándar distinguido de PhD universitario. Asegura que los contrapesos, contrastes conceptuales y análisis filosóficos sean sustanciosos, densos y profundos.
-2. ELIMINACIÓN DE REPETICIONES: Si encuentras párrafos, oraciones o frases redundantes o circulares, bórralas por completo. Para mantener la extensión requerida (12.000 - 20.000 caracteres en total), REEMPLÁZALAS aportando nuevos análisis conceptuales, analogías con la computación, datos históricos o distinciones filosóficas adicionales, de modo que el texto siga siendo largo pero 100% diverso y libre de redundancia.
+2. ELIMINACIÓN DE REPETICIONES: Si encuentras párrafos, oraciones o frases redundantes o circulares, bórralas por completo. Para mantener la extensión requerida (35.000 - 42.000 caracteres en total), REEMPLÁZALAS aportando nuevos análisis conceptuales, analogías con la computación, datos históricos o distinciones filosóficas adicionales, de modo que el texto siga siendo largo pero 100% diverso y libre de redundancia.
 3. COHERENCIA DE LAS CITAS: Asegura que las citas sugeridas se integren de forma fluida. Remueve cualquier mención o cita que no pertenezca lógicamente al tema en cuestión.
 4. MANTENER EXTENSIÓN Y DETALLE: NO resumas ni acortes significativamente la sección. Desarrolla las ideas y proporciona explicaciones minuciosas. Debe mantener su carácter extenso de lección magistral.
 5. PRESERVAR FORMATO: Mantén estrictamente los encabezados H2, H3, viñetas, negritas e itálicas.

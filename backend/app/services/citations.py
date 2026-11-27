@@ -43,6 +43,8 @@ RECALL_CLAIM_RE = re.compile("|".join((
     rf"\b{_QUOTE_NOUN}\b[^.!?]{{0,60}}\bque (?:ya )?(?:hemos {_SEEN}|{_WE_SAID})",
     rf"\b(?:volv|vuelv|regres|retom)\w+ (?:a |sobre )?(?:la|esta|esa|aquella|nuestra) {_QUOTE_NOUN}\b",
 )))
+# "Vuelvo sobre «…»": la frase que lleva directamente a la cita ya anuncia el regreso.
+RETURN_LEAD_RE = re.compile(r"\b(?:volv|vuelv|regres|retom)\w+(?: a| sobre)?\s*[:,]?\s*[\"“«>]?\s*$")
 TAG_RE = re.compile(r'\[([^\[\]\n]*(?:_|Pag|Pág|Min)[^\[\]\n]*)\](?!\()')
 ELLIPSIS_RE = re.compile(r'\[\s*(?:\.{3}|…)\s*\]|\(\s*(?:\.{3}|…)\s*\)|\.{3}|…')
 
@@ -131,6 +133,12 @@ def _context(text: str, citation: Citation) -> str:
     return re.sub(r"\s+", " ", plain)
 
 
+def _returns_to(text: str, citation: Citation) -> bool:
+    lead = text[:citation.start].split("\n\n")[-1][-60:]
+    plain = unicodedata.normalize("NFKD", lead.lower())
+    return bool(RETURN_LEAD_RE.search("".join(c for c in plain if not unicodedata.combining(c))))
+
+
 def group_uses(quotes: Iterable[Citation]) -> List[Tuple[Citation, int]]:
     """Cada cita textual con las veces que ya se había usado (entera o en parte)."""
     seen: List[str] = []
@@ -155,9 +163,10 @@ def citation_reuse_problems(text: str) -> List[Citation]:
     """
     problems = []
     for citation, previous in group_uses(extract(text)):
-        if previous == 0 and RECALL_CLAIM_RE.search(_context(text, citation)):
+        returns = _returns_to(text, citation)
+        if previous == 0 and (returns or RECALL_CLAIM_RE.search(_context(text, citation))):
             citation.problem = "false_recall"
-        elif previous == 1 and not ACKNOWLEDGEMENT_RE.search(_context(text, citation)):
+        elif previous == 1 and not (returns or ACKNOWLEDGEMENT_RE.search(_context(text, citation))):
             citation.problem = "unacknowledged"
         elif previous >= 2:
             citation.problem = "overused"
@@ -210,6 +219,38 @@ def integrity_problems(text: str, corpus: "Corpus") -> List[Tuple[str, Citation]
         if len(body.split()) >= 12 and not is_list and not re.search(r"[.!?…:)\]\"”»*_—]$", last):
             problems.append(("truncated_paragraph", Citation(body[-80:], None, start, end)))
     return problems
+
+
+def _whole_sentence(fragment: str, source: str) -> Optional[str]:
+    """La frase completa y breve de la fuente de la que `fragment` es casi todo."""
+    wanted = normalize(fragment)
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", source)):
+        if (wanted in normalize(sentence) and len(wanted) >= 0.8 * len(normalize(sentence))
+                and len(sentence.split()) <= MAX_QUOTE_WORDS and not re.search(r'["“”«»\[\]]', sentence)):
+            return sentence
+    return None
+
+
+def restore_signed_quotes(text: str, load_corpus) -> str:
+    """Pone comillas al párrafo que es, entero, una frase completa y breve de la fuente que firma."""
+    paragraphs = text.split("\n\n")
+    corpus = None
+    for index, paragraph in enumerate(paragraphs):
+        found = re.fullmatch(r"\s*([^\"“”«»\[\]#>*\n]+?)\s*(\[[^\[\]\n]*(?:_|Pag|Pág|Min)[^\[\]\n]*\])\s*", paragraph)
+        if not found:
+            continue
+        body, tag = found.groups()
+        if not UNQUOTED_RUN_WORDS <= len(body.split()) <= MAX_QUOTE_WORDS:
+            continue
+        corpus = corpus or load_corpus()
+        source = corpus.original_text(tag)
+        if normalize(body) not in normalize(source):
+            continue
+        if corpus.cuts_sentence(body):
+            body = _whole_sentence(body, source)
+        if body:
+            paragraphs[index] = f'"{body}" {tag}'
+    return "\n\n".join(paragraphs)
 
 
 class Corpus:

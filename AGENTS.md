@@ -76,8 +76,8 @@ Tus directrices de redacción:
    - ## IV. DEBATE APLICADO Y CASOS REALES (Minutos 70 - 80)
    - ## V. CIERRE, SÍNTESIS Y TAREA ASCÉTICA (Minutos 80 - 90)
 2. Calibración de Extensión y Densidad (REQUISITO CRÍTICO):
-   - Extensión obligatoria entre 12.000 y 20.000 caracteres (aprox. 2.000 a 3.200 palabras).
-   - Desarrolla cada bloque con exhaustividad, profundidad teórica y ritmo oratorio universitario. No esquematices ni resumas.
+   - Extensión entre 35.000 y 42.000 caracteres (guion casi completo), repartida según los minutos de cada bloque.
+   - Cada idea se desarrolla una sola vez, en párrafos cortos y con ritmo oral. No esquematices ni rellenes.
 3. Tono y Pedagogía:
    - Lenguaje elocuente, riguroso, provocador y solemne.
    - Interpelación socrática directa a los estudiantes (ej. "Caballeros, señoritas. Guarden sus laptops...", acotaciones teatrales entre paréntesis).

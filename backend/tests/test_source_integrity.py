@@ -68,3 +68,31 @@ def test_integrity_failures_are_repaired_paragraph_by_paragraph():
         return "Idea propia."
 
     assert asyncio.run(repair_paragraphs(text, results, rewrite)) == "Intro correcta.\n\nIdea propia.\n\nFinal."
+
+
+def test_a_whole_signed_sentence_gets_its_quote_marks_back():
+    pasted = f"Atiendan.\n\n{SENTENCE} {TAG}"
+    fixed = citations.restore_signed_quotes(pasted, lambda: CORPUS)
+    assert fixed == f'Atiendan.\n\n"{SENTENCE}" {TAG}'
+    assert checks(fixed) == []
+
+
+def test_cut_unsigned_or_foreign_paragraphs_are_left_for_review():
+    cut = f"{SENTENCE.split(', ', 1)[1]} {TAG}"
+    for text in (cut, SENTENCE, f"Es mi propia idea sobre el soma y la ira que nadie escribió antes en ningún libro. {TAG}"):
+        assert citations.restore_signed_quotes(text, lambda: CORPUS) == text
+
+
+def test_the_corpus_is_only_loaded_when_there_is_a_candidate():
+    def fail():
+        raise AssertionError("no hacía falta")
+
+    assert citations.restore_signed_quotes("Prosa propia sin firmas.", fail) == "Prosa propia sin firmas."
+
+
+def test_a_signed_sentence_missing_its_opening_words_is_completed_from_the_source():
+    corpus = citations.Corpus([(TAG, "Otra frase previa. En mi doctrina, lo eterno e indestructible en el hombre, lo que "
+                                     "forma en él el principio de vida, no es el alma, sino la voluntad. Y sigue.")])
+    body = ("Lo eterno e indestructible en el hombre, lo que forma en él el principio de vida, "
+            "no es el alma, sino la voluntad.")
+    assert citations.restore_signed_quotes(f"{body} {TAG}", lambda: corpus) == f'"En mi doctrina, l{body[1:]}" {TAG}'

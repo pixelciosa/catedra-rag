@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
-from app.services.citations import MAX_QUOTE_WORDS, MIN_UNTAGGED_REPEAT_WORDS, normalize
+from app.services.citations import ANY_QUOTED_RE, MAX_QUOTE_WORDS, MIN_UNTAGGED_REPEAT_WORDS, normalize
 from app.services.degeneration import FUNCTION_WORDS
 from app.services.style import load_works
 
@@ -70,6 +70,18 @@ def build(fragments: List[Dict[str, Any]], limit: int = BANK_SIZE) -> List[Quote
             bank.append(Quote(f"C{len(bank) + 1}", sentences[turn], f"[{fragment.get('signature', '').strip('[]')}]",
                               author, title))
     return bank
+
+
+def restore_quote_marks(text: str, quotes: List[Quote]) -> str:
+    """El modelo a veces copia una cita del banco sin comillas: se las devuelve, con su firma."""
+    for quote in quotes:
+        at = text.find(quote.text)
+        if at < 0 or any(m.start() <= at < m.end() for m in ANY_QUOTED_RE.finditer(text)):
+            continue
+        rest = text[at + len(quote.text):]
+        signature = "" if rest.lstrip().startswith("[") else f" {quote.signature}"
+        text = f'{text[:at]}"{quote.text}"{signature}{rest}'
+    return text
 
 
 def listing(quotes: List[Quote]) -> str:

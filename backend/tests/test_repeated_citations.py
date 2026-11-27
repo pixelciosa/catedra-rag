@@ -99,3 +99,8 @@ def test_linter_has_a_code_for_each_problem():
             f'## III. CIERRE (Minutos 80 - 90)\n\nComo ya citamos, "{QUOTE}" {TAG}.')
     assert [v["code"] for v in MarkdownLinter.validate(text)[1]] == [
         "ERR_FALSE_RECALL", "ERR_REPEATED_CITATION", "ERR_CITATION_OVERUSED"]
+
+
+def test_returning_straight_to_the_quote_counts_as_acknowledgement():
+    assert kinds(f'{FIRST}\n\nVuelvo sobre "{QUOTE}" {TAG} para mostrar otra cosa.') == []
+    assert kinds(f'Vuelvo sobre "{QUOTE}" {TAG} para mostrar otra cosa.') == ["false_recall"]

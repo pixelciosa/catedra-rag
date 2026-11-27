@@ -75,6 +75,22 @@ Una cita textual (entre comillas, en cursiva con firma o en bloque `>` con firma
 * El arnés reescribe el párrafo afectado (hasta 3 intentos) y vuelve a auditar las citas. El Catedrático recibe cuántas veces se usó cada cita.
 * **Límites conocidos:** los reconocimientos se detectan con listas de fórmulas; una redacción distinta puede rechazarse o pasar inadvertida. La utilidad de retomar la cita se pide en el prompt, pero no se valida. No cuentan las paráfrasis ni las frases propias repetidas, ni las citas sin firma de menos de 8 palabras (suelen ser títulos de obras). Tampoco se detecta un bloque redactado de más sin su propio encabezado.
 
+### Regla 2.4: Integridad de la Fuente (impide publicar)
+* **Texto copiado sin comillas** (`unquoted_source`): 15 o más palabras seguidas iguales a una fuente fuera de una cita marcada.
+* **Cita demasiado larga** (`quote_too_long`): más de 60 palabras.
+* **Cita cortada** (`quote_truncated`): empieza o termina a mitad de una frase de la fuente. `[...]` marca un corte intencionado.
+* **Párrafo a medias** (`truncated_paragraph`): termina sin puntuación.
+* El arnés reescribe el párrafo afectado y ofrece como reemplazo el banco de frases completas extraído de las fuentes.
+* **Límites conocidos:** no detecta copias de menos de 15 palabras ni paráfrasis muy cercanas; con erratas de extracción del PDF puede no juzgar un corte.
+
+### Regla 2.5: Estilo (solo avisa)
+Al redactar, el bloque que incumple se vuelve a pedir; lo que no se logre aparece como aviso en el informe de formato.
+* Lección de 35.000 a 42.000 caracteres, repartidos según los minutos de cada bloque.
+* Párrafos de hasta 80 palabras; «debemos» una vez por bloque y cinco por lección.
+* Frases propias de 8 palabras o más sin repetir.
+* La primera mención de un personaje de novela dice que lo es (fichas en `config/works.json`).
+* **Límite conocido:** la repetición de ideas con otras palabras no se valida; se reduce con el guion previo.
+
 ---
 
 ## 3. Matriz de Severidad de Fallos del Arnés
@@ -89,6 +105,8 @@ Una cita textual (entre comillas, en cursiva con firma o en bloque `>` con firma
 | `ERR_BLOCK_UNNUMBERED`, `ERR_DUPLICATE_BLOCK`, `ERR_BLOCK_ORDER` | Estructura | ALTA | Borrador sin certificar; publicación bloqueada |
 | `ERR_BLOCK_MINUTES`, `ERR_BLOCK_OVERLAP` | Estructura | ALTA | Borrador sin certificar; publicación bloqueada |
 | `ERR_REPEATED_CITATION`, `ERR_CITATION_OVERUSED`, `ERR_FALSE_RECALL` | Redacción | ALTA | Reescritura del párrafo (Intento 1..3) |
+| `unquoted_source`, `quote_too_long`, `quote_truncated`, `truncated_paragraph` | Fáctico | CRÍTICA | Reescritura del párrafo; publicación bloqueada |
+| `WARN_*` | Estilo | AVISO | Nueva versión del bloque al redactar; no bloquea |
 | `ERR_UNVERIFIED_CITATION` | Fáctico | CRÍTICA | Rechazo automático -> Agente Catedrático (Intento 1..3) |
 | `ERR_MISSING_TRACEABILITY` | Fáctico | MEDIA | Agente Gestor de Conocimiento inyecta firma canónica |
 

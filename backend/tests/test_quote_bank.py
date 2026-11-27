@@ -51,3 +51,13 @@ def test_listing_names_author_and_work():
     line = quote_bank.listing(quote_bank.build([fragment(TEXT)])[:1])
     assert line == ('C1 — de Aldous Huxley, Un mundo feliz:\n'
                     '"El soma es la droga que calma toda ira en el Estado Mundial." [Huxley_Mundo_Pag1]')
+
+
+def test_quote_marks_are_restored_around_banked_sentences():
+    bank = quote_bank.build([fragment(TEXT)])
+    first, sig = bank[0].text, bank[0].signature
+    expected = f'"{first}" {sig}'
+    assert quote_bank.restore_quote_marks(f"Antes.\n\n{first} {sig}", bank) == f"Antes.\n\n{expected}"
+    assert quote_bank.restore_quote_marks(f"Lo dice así: {first}", bank) == f"Lo dice así: {expected}"
+    for untouched in (expected, f"«{first}» {sig}", f'"Atiendan: {first} Nada más." {sig}', "Prosa propia."):
+        assert quote_bank.restore_quote_marks(untouched, bank) == untouched

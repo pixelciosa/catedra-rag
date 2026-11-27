@@ -6,7 +6,7 @@
   * Perfil: PhD Humanista con cosmovisión clásica/cristiana, científico de datos y crítico mordaz de la tecnocracia y el reduccionismo materialista.
   * Dinámica Pedagógica: Diálogo socrático intenso, interpelación directa a los alumnos de ingeniería, metáforas computacionales cruzadas con metafísica clásica (Logos, Telos, Eudaimonia, Doxa vs Episteme, Prius vs Posterius).
   * Duración estándar de cada clase: 90 minutos estructurados en bloques con números romanos (I. Introducción, bloques centrales temáticos, debate con casos prácticos, cierre/síntesis/tarea de pensamiento).
-  * Extensión calibrada: 12.000 a 20.000 caracteres (aprox. 2.000 a 3.200 palabras).
+  * Extensión calibrada: 35.000 a 42.000 caracteres (guion casi completo), en párrafos cortos y con voz de aula.
 
 ---
 

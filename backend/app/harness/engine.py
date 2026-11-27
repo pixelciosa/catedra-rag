@@ -15,7 +15,7 @@ from app.agents.knowledge_mgr import KnowledgeManagerAgent
 from app.harness.linter import MarkdownLinter
 from app.harness.auditor import CitationAuditor
 from app.harness.review import review_block
-from app.services import quote_bank, style
+from app.services import citations, quote_bank, style
 
 class HarnessEngine:
     """Motor central del arnés de ingeniería que coordina los bucles deterministas de validación."""
@@ -101,6 +101,8 @@ class HarnessEngine:
                 "char_count": len(current_draft),
                 "error": current_draft
             }
+
+        current_draft = citations.restore_signed_quotes(current_draft, CitationAuditor.load_corpus)
 
         # 3. Bucle de Formato (Linter + Editor)
         format_passed = False

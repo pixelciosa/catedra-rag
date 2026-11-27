@@ -77,10 +77,20 @@ def used_quotes_listing(text: str) -> str:
         for quote, times in uses.items()) or "(ninguna)"
 
 
+def drop_echoes(text: str, previous: str) -> str:
+    """Quita los párrafos propios que repiten palabra por palabra uno ya escrito."""
+    seen = {p.strip() for p in previous.split("\n\n")}
+    return "\n\n".join(p for p in text.split("\n\n")
+                         if p.strip().startswith(("#", '"', "«", "“", ">", "("))
+                         or len(p.split()) < style.MIN_SENTENCE_WORDS or p.strip() not in seen)
+
+
 def clean_block(answer: str, header: str) -> str:
     """Quita encabezados de lección y cercas de código, y asegura su encabezado y ningún bloque ajeno."""
     lines = [line for line in answer.strip().splitlines()
              if not line.strip().startswith(("# **TRANSCRIPCIÓN", "# TEMA", "```"))]
+    # El modelo a veces repite el minutaje al final de un párrafo.
+    lines = [line if line.startswith("#") else re.sub(r"\s*\(Minutos?\s+\d+[^)]*\)\s*$", "", line) for line in lines]
     block = "\n".join(lines).strip()
     if header.startswith("### "):
         # Una parte intermedia nunca abre un bloque: se corta donde aparezca un '##'.
@@ -319,7 +329,7 @@ CITAS DISPONIBLES:
 CITAS YA USADAS:
 {used_quotes_listing(previous_text)}
 
-PERSONAJES (preséntalos con naturalidad la primera vez que aparezcan en la lección):
+PERSONAJES (la primera vez que aparezcan, di en una frase tuya que son personajes de la novela y quiénes son; no copies esta ficha):
 {characters}
 
 OTROS BLOQUES DE LA LECCIÓN (se redactan aparte: no los escribas ni adelantes sus casos o su conclusión):
@@ -334,7 +344,7 @@ REGLAS:
 6. {"Cierra el bloque en pocas líneas." if part == parts - 1 else "No concluyas ni anuncies lo que viene: el bloque continúa."}
 7. Sin diagramas en bloques de código ni encabezados por debajo de H3 (###).
 """
-                text = await self._write_part(prompt, rag_context, heading, previous_text, review, target)
+                text = await self._write_part(prompt, rag_context, heading, previous_text, review, target, list(bank.values()))
                 for quote in bank.values():  # el modelo a veces copia la ficha de la cita
                     text = text.replace(f" ({quote.author}, {quote.title})", "")
 
@@ -356,10 +366,10 @@ REGLAS:
     @staticmethod
     def _character_sheet(theme_number: int) -> str:
         return "\n".join(
-            f"- {c['name']}: personaje de la novela «{w['title']}», de {w['author']}. {c['description']}"
+            f"- {c['name']} (novela «{w['title']}», de {w['author']}): {c['description']}"
             for w in style.load_works() if theme_number in w.get("themes", []) for c in w["characters"]) or "(ninguno)"
 
-    async def _write_part(self, prompt: str, rag_context: str, heading: str, previous: str, review, target: int) -> str:
+    async def _write_part(self, prompt: str, rag_context: str, heading: str, previous: str, review, target: int, quotes: List[quote_bank.Quote]) -> str:
         """Hasta BLOCK_ATTEMPTS versiones; se queda con la que menos incumple.
 
         El tercer intento solo se gasta si queda algo que impediría publicar.
@@ -369,7 +379,8 @@ REGLAS:
             answer = await self.generate_response(prompt=prompt + feedback, context=rag_context)
             if answer.startswith("[ERROR") and best:
                 break  # un error del modelo nunca reemplaza una versión ya escrita
-            text = clean_block(answer, heading)
+            text = quote_bank.restore_quote_marks(clean_block(answer, heading), quotes)
+            text = drop_echoes(text, previous)
             degenerate = degenerate_share(answer) > MAX_DEGENERATE_SHARE
             problems = review(text, previous) if review else []
             blocking = sum(bool(p["blocking"]) for p in problems)

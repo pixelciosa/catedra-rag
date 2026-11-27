@@ -50,7 +50,7 @@ El sistema se apoya en un **arnés de validación (*Harness Engineering*)**: un 
 
 1. **Agente Orquestador (`Orchestrator`):** Coordina la máquina de estados del ciclo de vida y los reintentos automáticos (hasta 3 iteraciones).
 2. **Agente Gestor de Conocimiento (`KnowledgeManager`):** Ingesta, limpia, segmenta semánticamente y vectoriza libros PDF y transcripciones de YouTube generando firmas canónicas (ej. `[George Orwell_1984_Pag204]`, `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
-3. **Agente Catedrático (`LecturerAgent`):** Redacta el guion oral de 90 minutos (~12.000 a 20.000 caracteres) con voz docente solemne, dialéctica socrática e interpelación a los estudiantes.
+3. **Agente Catedrático (`LecturerAgent`):** Redacta el guion oral de 90 minutos (~35.000 a 42.000 caracteres) con voz docente solemne, dialéctica socrática e interpelación a los estudiantes.
 4. **Agente Editor Estilístico (`EditorAgent`):** Audita la jerarquía de encabezados (`H1-H3`), prohíbe diagramas ASCII en bloques de código y estructura la narrativa.
 5. **Agente Fact-Checker (`FactCheckerAgent`):** Reescribe los párrafos cuyas citas rechaza la auditoría; un revisor LLM evalúa las paráfrasis con firma.
 6. **Agente Versionador (`VersionerAgent`):** Gestiona el archivado oficial de versiones (`v1.0.0`, `v1.1.0`) en `/lessons/published/`, actualizando `CHANGELOG.md` y `MEMORIA.md`.

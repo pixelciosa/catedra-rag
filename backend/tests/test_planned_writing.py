@@ -67,7 +67,7 @@ def test_each_block_receives_only_its_part(monkeypatch):
     assert SOMA in second and "PUEDES RETOMAR" in block_two[-1] and "PUEDES RETOMAR" not in second
     assert "El placer gobierna mejor" in second.split("YA TRATADO")[1].split("ÚLTIMO PÁRRAFO")[0]
     assert len(block_two) >= 3 and "al menos 3" in first
-    assert "Mustafá Mond: personaje de la novela «Un mundo feliz»" in first
+    assert "Mustafá Mond (novela «Un mundo feliz»" in first
 
 
 def test_a_failing_block_is_rewritten_with_the_reasons(monkeypatch):
@@ -111,3 +111,11 @@ def test_review_separates_integrity_from_style():
 def test_prompt_no_longer_pushes_to_repeat():
     for phrase in ("exhaustiv", "cada uno de los Conceptos Claves", "Extensión profunda"):
         assert phrase not in LECTURER_SYSTEM_PROMPT
+
+
+def test_echoed_paragraphs_and_stray_minutes_are_removed(monkeypatch):
+    echo = "Es la pregunta que les dejo a todos antes de seguir con la clase de hoy."
+    part = "Es el cuerpo de la parte del bloque. " * 120
+    lesson, _ = draft(monkeypatch, None, [f"{part}\n\n{echo}", f"{echo}\n\nEs la idea nueva de esta parte. (Minutos 0 - 15)"])
+    assert lesson.count(echo) == 1
+    assert "idea nueva de esta parte." in lesson and "parte. (Minutos" not in lesson

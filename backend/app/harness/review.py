@@ -14,6 +14,7 @@ REUSE_MESSAGES = {
 def review_block(block: str, previous: str, corpus: citations.Corpus) -> List[Dict[str, object]]:
     """Problemas del bloque: los que impiden publicar (`blocking`) y los avisos de estilo."""
     problems: List[Dict[str, object]] = []
+    block = citations.restore_signed_quotes(block, lambda: corpus)  # el arnés lo hará igual
     _, results, _ = CitationAuditor.audit_lesson_citations(block, corpus=corpus)
     for r in results:
         if r["status"] == "FAIL":

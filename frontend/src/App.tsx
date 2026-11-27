@@ -333,13 +333,13 @@ Síntesis y lectura preparatoria.`;
     // Estimación de tiempo para exposición oral (~130 palabras por minuto)
     const estimatedMinutes = Math.round(words / 130);
     
-    let lengthStatus = 'INSUFICIENTE (<12k)';
+    let lengthStatus = 'INSUFICIENTE (<35k)';
     let lengthClass = 'badge-warning';
-    if (chars >= 12000 && chars <= 20000) {
-      lengthStatus = 'CALIBRADA (12k-20k)';
+    if (chars >= 35000 && chars <= 42000) {
+      lengthStatus = 'CALIBRADA (35k-42k)';
       lengthClass = 'badge-success';
-    } else if (chars > 20000) {
-      lengthStatus = 'EXTENSA (>20k)';
+    } else if (chars > 42000) {
+      lengthStatus = 'EXTENSA (>42k)';
       lengthClass = 'badge-pending';
     }
 
@@ -726,7 +726,7 @@ Síntesis y lectura preparatoria.`;
                               <span className="stat-box-value" style={{ color: 'var(--accent-gold-light)' }}>
                                 {lessonStats.chars.toLocaleString()}
                               </span>
-                              <span className="stat-box-desc">Rango objetivo: 12.000 a 20.000 caracteres</span>
+                              <span className="stat-box-desc">Rango objetivo: 35.000 a 42.000 caracteres</span>
                             </div>
 
                             <div className="stat-box">

@@ -95,6 +95,14 @@ Para evitar bucles infinitos y minimizar el consumo innecesario de tokens, el ar
 
 ---
 
+### Antes y durante la redacción
+1. El código extrae de las fuentes un **banco de citas** con frases completas de hasta 60 palabras.
+2. Un **guion previo** reparte entre los bloques tesis, conceptos, apartados y citas.
+3. Los bloques largos se redactan **por partes** (unos 3.500 caracteres cada una).
+4. Cada parte se **revisa** y se pide de nuevo si incumple: dos intentos, y un tercero solo si queda algo que impediría publicar. Se conserva la mejor versión.
+
+---
+
 ## 5. Estrategias Anti-Desperdicio de Tokens y Anti-Deriva
 
 1. **Smart Chunking con Firmas Canónicas:** Toda fuente está pre-indexada con su minutaje o número de página (`[Autor_Obra_Pag]`, `[Autor_Video_Min]`), reduciendo el ruido de contexto.
