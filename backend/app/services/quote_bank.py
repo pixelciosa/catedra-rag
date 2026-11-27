@@ -1,0 +1,65 @@
+"""Frases completas y breves de los fragmentos recuperados, listas para citar.
+
+El modelo elige de aquí en vez de recortar los fragmentos, que se cortan cada
+250 palabras sin mirar dónde terminan las frases.
+"""
+import re
+from dataclasses import dataclass
+from typing import Any, Dict, List
+
+from app.services.citations import MAX_QUOTE_WORDS, MIN_UNTAGGED_REPEAT_WORDS, normalize
+from app.services.degeneration import FUNCTION_WORDS
+
+BANK_SIZE = 40
+
+
+@dataclass
+class Quote:
+    key: str
+    text: str
+    signature: str
+    author: str
+    title: str
+
+
+def _usable(sentence: str) -> bool:
+    words = sentence.split()
+    if not MIN_UNTAGGED_REPEAT_WORDS <= len(words) <= MAX_QUOTE_WORDS:
+        return False
+    # Comillas o corchetes interiores romperían la cita; los dígitos suelen ser notas o paginación.
+    if re.search(r'["“”«»\[\]\d_|]', sentence) or not sentence[0].isupper() and sentence[0] not in "¿¡":
+        return False
+    if sentence.isupper() or not sentence.endswith((".", "!", "?")):
+        return False
+    common = sum(w.strip(".,;:!?¿¡—").lower() in FUNCTION_WORDS for w in words)
+    return common / len(words) >= 0.2
+
+
+def build(fragments: List[Dict[str, Any]], limit: int = BANK_SIZE) -> List[Quote]:
+    """Reparte el cupo entre fragmentos para que no domine el primero."""
+    per_fragment = []
+    for fragment in fragments:
+        text = re.sub(r"\s+", " ", fragment.get("text", "")).strip()
+        text = re.sub(r"(?<=[a-záéíóúñ])- (?=[a-záéíóúñ])", "", text)  # palabras partidas por el PDF
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        usable = [s.lstrip("—- ") for s in sentences]
+        per_fragment.append((fragment, [s for s in usable if s and _usable(s)]))
+
+    bank: List[Quote] = []
+    seen: List[str] = []
+    for turn in range(max((len(s) for _, s in per_fragment), default=0)):
+        for fragment, sentences in per_fragment:
+            if turn >= len(sentences) or len(bank) >= limit:
+                continue
+            key = normalize(sentences[turn])
+            if any(key in other or other in key for other in seen):
+                continue
+            seen.append(key)
+            metadata = fragment.get("metadata", {})
+            bank.append(Quote(f"C{len(bank) + 1}", sentences[turn], f"[{fragment.get('signature', '').strip('[]')}]",
+                              metadata.get("author", ""), metadata.get("title", "")))
+    return bank
+
+
+def listing(quotes: List[Quote]) -> str:
+    return "\n".join(f'{q.key}. "{q.text}" {q.signature} ({q.author}, {q.title})' for q in quotes) or "(ninguna)"
