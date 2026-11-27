@@ -23,5 +23,7 @@ def review_block(block: str, previous: str, corpus: citations.Corpus) -> List[Di
     for c in citations.citation_reuse_problems(whole):
         if c.start >= len(previous):
             problems.append({"blocking": True, "message": f"{REUSE_MESSAGES[c.problem]}: «{c.quote[:90]}»"})
-    problems += [{"blocking": False, "message": w["message"]} for w in style.block_warnings(block, previous)]
+    # La extensión la controla quien redacta, que sabe cuánto pidió para cada parte.
+    problems += [{"blocking": False, "message": w["message"]}
+                 for w in style.block_warnings(block, previous) if w["code"] != "WARN_LENGTH"]
     return problems

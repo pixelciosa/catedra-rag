@@ -27,6 +27,25 @@ MODULE_MAPPING = {
 }
 
 BLOCK_ATTEMPTS = 3
+# Con encargos largos el modelo se queda corto: los bloques se redactan por partes.
+CHARS_PER_PART = 3500
+MIN_PART_SHARE = 0.75
+GENERIC_SECTIONS = [
+    ("Planteamiento", "plantea el problema con una situación concreta"),
+    ("Desarrollo", "desarrolla el argumento central con un ejemplo técnico"),
+    ("Objeción", "formula la mejor objeción posible y respóndela"),
+    ("Consecuencias", "extrae consecuencias para quien diseña estos sistemas"),
+]
+
+
+def parts_for(header: str) -> int:
+    return max(1, round((style.block_budget(header) or CHARS_PER_PART) / CHARS_PER_PART))
+
+
+def sections_for(plan, parts: int) -> List[Tuple[str, str]]:
+    """Exactamente `parts` apartados: los del guion, completados con los genéricos."""
+    spare = [s for s in GENERIC_SECTIONS if s[0] not in {title for title, _ in plan.sections}]
+    return (plan.sections + spare * parts)[:parts]
 
 
 def cut_at_foreign_block(block_text: str) -> str:
@@ -59,10 +78,14 @@ def used_quotes_listing(text: str) -> str:
 
 
 def clean_block(answer: str, header: str) -> str:
-    """Quita encabezados de lección y cercas de código, y asegura un único bloque '##'."""
+    """Quita encabezados de lección y cercas de código, y asegura su encabezado y ningún bloque ajeno."""
     lines = [line for line in answer.strip().splitlines()
              if not line.strip().startswith(("# **TRANSCRIPCIÓN", "# TEMA", "```"))]
     block = "\n".join(lines).strip()
+    if header.startswith("### "):
+        # Una parte intermedia nunca abre un bloque: se corta donde aparezca un '##'.
+        block = re.split(r"(?m)^## ", block)[0].strip()
+        return block if block.startswith("### ") else f"{header}\n\n{block}"
     if not block.startswith("## "):
         block = f"{header}\n\n{block}"
     return cut_at_foreign_block(block)
@@ -239,41 +262,55 @@ class LecturerAgent(BaseAgent):
         answer = await self.generate_response(prompt=outline.OUTLINE_PROMPT.format(
             theme_number=theme_number, theme_title=theme_title, subtopics=subtopics_str,
             concepts=", ".join(key_concepts or []) or "los propios del tema",
-            blocks="\n".join(f"{h}\n  {instruction}" for h, instruction in block_plan),
+            blocks="\n".join(f"{h}\n  ({parts_for(h)} apartados) {instruction}" for h, instruction in block_plan),
             quotes=quote_bank.listing(list(bank.values())), per_block=outline.QUOTES_PER_BLOCK))
         # Sin guion legible, el reparto de citas y conceptos lo hace el código.
         plans = outline.parse("" if answer.startswith("[ERROR") else answer, numerals, list(bank), key_concepts or [])
         characters = self._character_sheet(theme_number)
 
-        for (block_header, block_instruction), plan in zip(block_plan, plans):
-            await progress(f"Catedrático redactando: {block_header}...")
-
-            previous_text = "\n\n".join(full_blocks)
-            budget = style.block_budget(block_header) or 6000
-            treated = "\n".join(f"- {p.thesis}" for p in plans[:len(full_blocks) - 1] if p.thesis) or "(nada todavía)"
+        for number, ((block_header, block_instruction), plan) in enumerate(zip(block_plan, plans)):
+            budget = style.block_budget(block_header) or CHARS_PER_PART
+            parts = parts_for(block_header)
+            target = round(budget / parts)
+            sections = sections_for(plan, parts)
+            treated = "\n".join(f"- {p.thesis}" for p in plans[:number] if p.thesis) or "(nada todavía)"
             others = "\n".join(f"- {h}" for h, _ in block_plan if h != block_header)
-            last_paragraph = previous_text.split("\n\n")[-1] if len(full_blocks) > 1 else "(es el primer bloque)"
-            available = quote_bank.listing([bank[k] for k in plan.quotes])
-            retake = ""
-            if plan.retake:
-                quote = bank[plan.retake[0]]
-                retake = (f"\nPUEDES RETOMAR, diciendo que vuelves sobre ella y para qué ({plan.retake[1]}):\n"
-                          f"{quote_bank.listing([quote])}\n")
-            prompt = f"""Redactamos por bloques la lección de 90 minutos del TEMA {theme_number}: {theme_title} ({mod_label}: {mod_name}).
+            written: List[str] = []
+
+            for part, (title, idea) in enumerate(sections):
+                await progress(f"Catedrático redactando: {block_header} (parte {part + 1}/{parts})...")
+                previous_text = "\n\n".join(full_blocks + written)
+                last_paragraph = previous_text.split("\n\n")[-1] if number or part else "(es el comienzo)"
+                available = quote_bank.listing([bank[k] for k in plan.quotes[part::parts]])
+                retake = ""
+                if plan.retake and part == parts - 1:
+                    quote = bank[plan.retake[0]]
+                    retake = (f"\nPUEDES RETOMAR, diciendo que vuelves sobre ella y para qué ({plan.retake[1]}):\n"
+                              f"{quote_bank.listing([quote])}\n")
+                heading = block_header if part == 0 else f"### {title}"
+                done = "\n".join(f"- {t}: {i}" for t, i in sections[:part]) or "(nada todavía)"
+                pending = "\n".join(f"- {t}" for t, _ in sections[part + 1:]) or "(esta es la última parte)"
+                prompt = f"""Redactamos por partes la lección de 90 minutos del TEMA {theme_number}: {theme_title} ({mod_label}: {mod_name}).
 
 SECCIÓN ESPECÍFICA A REDACTAR AHORA:
-{block_header}
+{heading}
 
-ENFOQUE DEL BLOQUE:
-{block_instruction}
+PERTENECE AL BLOQUE: {block_header}
+ENFOQUE DEL BLOQUE: {block_instruction}
+GUION DEL BLOQUE:
+{plan.notes or "(sin guion: cíñete al enfoque)"}
 
-TU PARTE DEL GUION (desarrolla solo esto):
-{plan.notes or "(sin guion: cíñete al enfoque del bloque)"}
+TU PARTE ({part + 1} de {parts}): {title}. {idea}
+Del enfoque y del guion, desarrolla SOLO lo que corresponde a tu parte.
+Partes anteriores de este bloque (no las repitas):
+{done}
+Partes posteriores (no las adelantes):
+{pending}
 
 YA TRATADO EN BLOQUES ANTERIORES (no lo repitas ni lo resumas):
 {treated}
 
-ÚLTIMO PÁRRAFO ESCRITO (enlaza con él sin repetirlo):
+ÚLTIMO PÁRRAFO ESCRITO (continúa sin repetirlo ni volver a saludar):
 {last_paragraph}
 
 CITAS DISPONIBLES:
@@ -282,33 +319,36 @@ CITAS DISPONIBLES:
 CITAS YA USADAS:
 {used_quotes_listing(previous_text)}
 
-PERSONAJES (preséntalos la primera vez que aparezcan en la lección):
+PERSONAJES (preséntalos con naturalidad la primera vez que aparezcan en la lección):
 {characters}
 
 OTROS BLOQUES DE LA LECCIÓN (se redactan aparte: no los escribas ni adelantes sus casos o su conclusión):
 {others}
 
 REGLAS:
-1. Redacta ÚNICAMENTE esta sección, comenzando con '{block_header}'.
-2. Extensión: entre {round(budget * 0.85)} y {round(budget * 1.15)} caracteres (unas {round(budget / 6.4)} palabras).
-3. Párrafos cortos, de menos de 80 palabras. «Debemos» como máximo una vez.
-4. Usa al menos una de las CITAS DISPONIBLES, completa y con su firma. Entre comillas, nada más.
-5. Una cita que no figura en CITAS YA USADAS es nueva: nunca digas que ya se citó, leyó o estudió.
-6. Sin diagramas en bloques de código ni encabezados por debajo de H3 (###).
+1. Redacta ÚNICAMENTE esta parte, comenzando con la línea '{heading}'.
+2. Extensión obligatoria: al menos {target} caracteres (unas {round(target / 6)} palabras, en {round(target / 250)} párrafos cortos o más).
+3. Párrafos de menos de 80 palabras. «Debemos» como máximo una vez.
+4. De las citas, copia solo la frase entre comillas y su firma. Entre comillas, nada más.
+5. Presenta cada cita con naturalidad, sin comentar si es nueva; solo si repites una de las YA USADAS, di que vuelves sobre ella.
+6. {"Cierra el bloque en pocas líneas." if part == parts - 1 else "No concluyas ni anuncies lo que viene: el bloque continúa."}
+7. Sin diagramas en bloques de código ni encabezados por debajo de H3 (###).
 """
-            cleaned_block = await self._write_block(
-                prompt, rag_context, block_header, previous_text, review)
+                text = await self._write_part(prompt, rag_context, heading, previous_text, review, target)
+                for quote in bank.values():  # el modelo a veces copia la ficha de la cita
+                    text = text.replace(f" ({quote.author}, {quote.title})", "")
 
-            # Aplicar pulido estilístico por bloque de forma individual para mantener máxima calidad y extensión
-            if editor:
-                cleaned_block = await editor.polish_block(cleaned_block, block_header, theme_title)
-                
-            full_blocks.append(cleaned_block)
+                # Aplicar pulido estilístico por parte de forma individual para mantener calidad y extensión
+                if editor:
+                    text = await editor.polish_block(text, heading, theme_title)
+                written.append(text)
 
-            # Escribir borrador parcial progresivamente
-            if draft_file_path:
-                with open(draft_file_path, "w", encoding="utf-8") as f:
-                    f.write("\n\n".join(full_blocks))
+                # Escribir borrador parcial progresivamente
+                if draft_file_path:
+                    with open(draft_file_path, "w", encoding="utf-8") as f:
+                        f.write("\n\n".join(full_blocks + written))
+
+            full_blocks.extend(written)
 
         complete_lecture = "\n\n".join(full_blocks)
         return complete_lecture
@@ -319,23 +359,32 @@ REGLAS:
             f"- {c['name']}: personaje de la novela «{w['title']}», de {w['author']}. {c['description']}"
             for w in style.load_works() if theme_number in w.get("themes", []) for c in w["characters"]) or "(ninguno)"
 
-    async def _write_block(self, prompt: str, rag_context: str, header: str, previous: str, review) -> str:
-        """Hasta BLOCK_ATTEMPTS versiones; se queda con la que menos incumple."""
+    async def _write_part(self, prompt: str, rag_context: str, heading: str, previous: str, review, target: int) -> str:
+        """Hasta BLOCK_ATTEMPTS versiones; se queda con la que menos incumple.
+
+        El tercer intento solo se gasta si queda algo que impediría publicar.
+        """
         best, best_score, feedback = "", None, ""
-        for _ in range(BLOCK_ATTEMPTS):
+        for attempt in range(BLOCK_ATTEMPTS):
             answer = await self.generate_response(prompt=prompt + feedback, context=rag_context)
             if answer.startswith("[ERROR") and best:
                 break  # un error del modelo nunca reemplaza una versión ya escrita
-            block = clean_block(answer, header)
+            text = clean_block(answer, heading)
             degenerate = degenerate_share(answer) > MAX_DEGENERATE_SHARE
-            problems = review(block, previous) if review else []
+            problems = review(text, previous) if review else []
             blocking = sum(bool(p["blocking"]) for p in problems)
-            score = (answer.startswith("[ERROR"), degenerate, blocking, len(problems) - blocking)
+            short = bool(review) and len(text) < target * MIN_PART_SHARE
+            if short:
+                problems.append({"blocking": False, "message":
+                                 f"Quedó corta: {len(text)} caracteres; necesita al menos {target}. Añade argumentos y ejemplos nuevos, sin repetir."})
+            warnings_count = len(problems) - blocking
+            # Entre versiones sin fallos graves gana la que no quede corta y avise menos.
+            score = (answer.startswith("[ERROR"), degenerate, blocking, short, warnings_count, -len(text))
             if best_score is None or score < best_score:
-                best, best_score = block, score
-            if not (degenerate or problems):
+                best, best_score = text, score
+            if not (degenerate or problems) or (attempt and not (degenerate or best_score[2])):
                 break
             if problems:
                 listing = "\n".join(f"- {p['message']}" for p in problems)
-                feedback = f"\nTU VERSIÓN ANTERIOR DE ESTA SECCIÓN INCUMPLIÓ ESTO. Reescríbela entera corrigiéndolo:\n{listing}\n"
+                feedback = f"\nTU VERSIÓN ANTERIOR DE ESTA PARTE INCUMPLIÓ ESTO. Reescríbela entera corrigiéndolo:\n{listing}\n"
         return best

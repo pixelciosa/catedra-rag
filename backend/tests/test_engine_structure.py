@@ -63,6 +63,22 @@ def test_unrepaired_repetition_is_not_certified(engine, monkeypatch):
     assert "ERR_REPEATED_CITATION" in result["violations_summary"]
 
 
+def test_repairs_are_offered_the_quote_bank(engine, monkeypatch):
+    contexts = []
+
+    async def draft_lesson(**kwargs):
+        return lesson(QUOTE)
+
+    async def rewrite_paragraph(prompt, context):
+        contexts.append(context)
+        return "Idea expuesta sin cita."
+
+    monkeypatch.setattr(engine.lecturer, "draft_lesson", draft_lesson)
+    monkeypatch.setattr(engine.fact_checker, "rewrite_paragraph", rewrite_paragraph)
+    asyncio.run(engine.execute_lesson_lifecycle(8, "Huxley", ["Soma"]))
+    assert "CITAS DISPONIBLES" in contexts[0]
+
+
 def test_broken_structure_is_not_certified_nor_rewritten(engine, monkeypatch):
     result = run(engine, monkeypatch, lesson("Texto.", numeral="I"))
     assert result["format_certified"] is False

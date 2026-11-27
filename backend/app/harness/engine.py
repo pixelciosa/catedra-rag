@@ -61,6 +61,7 @@ class HarnessEngine:
         queries = [f"{theme_title} {' '.join(subtopics)}"] + [f"{theme_title}. {s}" for s in subtopics]
         fragments = self.knowledge_mgr.retrieve_fragments(queries, top_k=5)
         rag_context = self.knowledge_mgr.format_context(fragments)
+        bank = quote_bank.build(fragments)
 
         def review(block: str, previous: str):
             return review_block(block, previous, CitationAuditor.load_corpus())
@@ -85,7 +86,7 @@ class HarnessEngine:
             key_concepts=key_concepts,
             draft_file_path=str(draft_file),
             progress_callback=progress_cb,
-            quotes=quote_bank.build(fragments),
+            quotes=bank,
             review=review
         )
 
@@ -124,8 +125,12 @@ class HarnessEngine:
                 await notify("FORMAT_RETRY", f"⚠️ Infracciones de formato detectadas. Invocando Agente Editor...")
                 current_draft = await self.editor.fix_format_violations(current_draft, summary)
 
+        # Al corregir, las citas nuevas salen del mismo banco de frases completas.
+        repair_context = (f"{rag_context}\n\nCITAS DISPONIBLES (si sustituyes una cita, usa solo una de estas, "
+                          f"completa y con su firma):\n{quote_bank.listing(bank)}")
+
         async def rewrite(prompt: str) -> str:
-            return await self.fact_checker.rewrite_paragraph(prompt, rag_context)
+            return await self.fact_checker.rewrite_paragraph(prompt, repair_context)
 
         # 4. Bucle de Veracidad y Citas (Auditor + Fact-Checker)
         fact_passed = False

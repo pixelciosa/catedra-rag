@@ -41,7 +41,13 @@ def test_pdf_hyphenation_is_removed():
     assert quote_bank.build([fragment(text)])[0].text.startswith("El concepto de igualdad")
 
 
+def test_swapped_metadata_is_corrected_by_the_work_sheet():
+    swapped = {"text": "La cámara de video controla hoy los nervios de toda la humanidad.", "signature": "[X_Salbuchi_Pag1]",
+               "metadata": {"author": "Bienvenidos a la Jungla", "title": "Salbuchi"}}
+    assert quote_bank.build([swapped])[0].author == "Adrián Salbuchi"
+
+
 def test_listing_names_author_and_work():
     line = quote_bank.listing(quote_bank.build([fragment(TEXT)])[:1])
-    assert line == ('C1. "El soma es la droga que calma toda ira en el Estado Mundial." '
-                    "[Huxley_Mundo_Pag1] (Aldous Huxley, Un mundo feliz)")
+    assert line == ('C1 — de Aldous Huxley, Un mundo feliz:\n'
+                    '"El soma es la droga que calma toda ira en el Estado Mundial." [Huxley_Mundo_Pag1]')

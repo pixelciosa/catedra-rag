@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-QUOTES_PER_BLOCK = 3
+QUOTES_PER_BLOCK = 4
 
 OUTLINE_PROMPT = """Antes de redactar, reparte la lección entre sus bloques para que ninguno repita a otro.
 
@@ -22,9 +22,9 @@ Responde solo con este formato, un apartado por bloque, sin redactar la lección
 
 BLOQUE I
 TESIS: una frase que solo se defiende en este bloque
-IDEAS: dos a cuatro ideas distintas, en orden
 CONCEPTOS: los conceptos clave que le tocan
-EJEMPLO: un caso o imagen que ningún otro bloque use
+APARTADO: título breve | la idea que desarrolla y su ejemplo propio
+(tantas líneas APARTADO como indique el bloque, cada una con una idea y un ejemplo que no aparezcan en ninguna otra)
 CITAS: códigos de una a {per_block} citas (por ejemplo C2, C5); cada código en un solo bloque
 RETOMA: opcional y solo si de verdad aporta; un código de un bloque anterior y para qué se retoma
 """
@@ -36,6 +36,7 @@ class BlockPlan:
     thesis: str = ""
     quotes: List[str] = field(default_factory=list)
     retake: Optional[Tuple[str, str]] = None  # (código, para qué)
+    sections: List[Tuple[str, str]] = field(default_factory=list)  # (título, idea)
 
 
 def parse(answer: str, numerals: List[str], keys: List[str], concepts: List[str]) -> List[BlockPlan]:
@@ -65,7 +66,11 @@ def parse(answer: str, numerals: List[str], keys: List[str], concepts: List[str]
                 if found and found.group(2).strip() and found.group(1) in taken - retaken - set(plan.quotes):
                     plan.retake = (found.group(1), found.group(2).strip())
                     retaken.add(found.group(1))
-            elif clean:
+            elif label == "APARTADO":
+                title, _, idea = value.partition("|")
+                if title.strip():
+                    plan.sections.append((title.strip(), idea.strip()))
+            elif clean and not clean.startswith("("):
                 notes.append(clean)
                 if label == "TESIS":
                     plan.thesis = value.strip()

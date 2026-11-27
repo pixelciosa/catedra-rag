@@ -9,6 +9,7 @@ from typing import Any, Dict, List
 
 from app.services.citations import MAX_QUOTE_WORDS, MIN_UNTAGGED_REPEAT_WORDS, normalize
 from app.services.degeneration import FUNCTION_WORDS
+from app.services.style import load_works
 
 BANK_SIZE = 40
 
@@ -35,6 +36,15 @@ def _usable(sentence: str) -> bool:
     return common / len(words) >= 0.2
 
 
+def _credits(author: str, title: str):
+    """Autor y obra tal como se presentan en clase: la ficha corrige metadatos mal asignados."""
+    for work in load_works():
+        mark = work.get("match")
+        if mark and mark in f"{author} {title}":
+            return work["author"], work["title"]
+    return author, title
+
+
 def build(fragments: List[Dict[str, Any]], limit: int = BANK_SIZE) -> List[Quote]:
     """Reparte el cupo entre fragmentos para que no domine el primero."""
     per_fragment = []
@@ -56,10 +66,11 @@ def build(fragments: List[Dict[str, Any]], limit: int = BANK_SIZE) -> List[Quote
                 continue
             seen.append(key)
             metadata = fragment.get("metadata", {})
+            author, title = _credits(metadata.get("author", ""), metadata.get("title", ""))
             bank.append(Quote(f"C{len(bank) + 1}", sentences[turn], f"[{fragment.get('signature', '').strip('[]')}]",
-                              metadata.get("author", ""), metadata.get("title", "")))
+                              author, title))
     return bank
 
 
 def listing(quotes: List[Quote]) -> str:
-    return "\n".join(f'{q.key}. "{q.text}" {q.signature} ({q.author}, {q.title})' for q in quotes) or "(ninguna)"
+    return "\n".join(f'{q.key} — de {q.author}, {q.title}:\n"{q.text}" {q.signature}' for q in quotes) or "(ninguna)"

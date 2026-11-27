@@ -2,6 +2,14 @@
   "_nota": "Fichas para presentar obras y personajes. Redactadas por el asistente: revisar antes de dar por buenas.",
   "works": [
     {
+      "author": "Adrián Salbuchi",
+      "title": "Bienvenidos a la jungla: dominio y supervivencia en el Nuevo Orden Mundial",
+      "genre": "ensayo",
+      "match": "Salbuchi",
+      "themes": [],
+      "characters": []
+    },
+    {
       "author": "Aldous Huxley",
       "title": "Un mundo feliz",
       "genre": "novela",
