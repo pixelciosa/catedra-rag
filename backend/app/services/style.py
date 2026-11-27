@@ -112,6 +112,13 @@ def block_warnings(block: str, previous: str = "") -> List[Dict[str, str]]:
     return found
 
 
+def report(found: List[Dict[str, str]]) -> str:
+    """Avisos en texto, para mostrarlos junto al informe de formato."""
+    if not found:
+        return ""
+    return "\n".join(["⚠️ AVISOS DE ESTILO (no impiden publicar):"] + [f"- {w['message']}" for w in found])
+
+
 def warnings(text: str) -> List[Dict[str, str]]:
     """Avisos de la lección completa."""
     found = []

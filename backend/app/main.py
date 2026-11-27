@@ -13,6 +13,7 @@ from app.agents.knowledge_mgr import KnowledgeManagerAgent
 from app.services.preapproved_parser import PreapprovedLessonsParser
 from app.harness.linter import MarkdownLinter
 from app.harness.auditor import CitationAuditor
+from app.services import style
 from app.harness.engine import harness_engine
 
 app = FastAPI(
@@ -46,12 +47,19 @@ class PublishLessonRequest(BaseModel):
     version: str = Field(default="v1.0.0", pattern=r"^v\d+\.\d+\.\d+$")
     summary: str = "Aprobada por el usuario"
 
+def _with_warnings(format_summary: str, content: str):
+    """Añade los avisos de estilo al informe de formato, sin afectar al veredicto."""
+    warnings = style.warnings(content)
+    return "\n\n".join(filter(None, [format_summary, style.report(warnings)])), warnings
+
 def _build_lesson_response(topic_number: int, content: str, is_published: bool = False, filename: str = "") -> Dict[str, Any]:
     format_valid, format_violations = MarkdownLinter.validate(content)
     format_summary = MarkdownLinter.get_summary_report(format_violations)
     fact_valid, citation_results, fact_summary = CitationAuditor.audit_lesson_citations(content)
+    format_summary, warnings = _with_warnings(format_summary, content)
     
     return {
+        "warnings": warnings,
         "topic_number": topic_number,
         "content": content,
         "filename": filename,
@@ -288,6 +296,7 @@ def validate_markdown(req: ValidateTextRequest):
     format_valid, format_violations = MarkdownLinter.validate(req.markdown_text)
     format_summary = MarkdownLinter.get_summary_report(format_violations)
     fact_valid, citation_results, fact_summary = CitationAuditor.audit_lesson_citations(req.markdown_text)
+    format_summary, warnings = _with_warnings(format_summary, req.markdown_text)
     
     # Intentar guardar metadatos si se detecta número de tema
     from app.services.metadata import extract_topic_number_from_text, save_topic_metadata
@@ -296,6 +305,7 @@ def validate_markdown(req: ValidateTextRequest):
         save_topic_metadata(topic_number, format_valid, fact_valid)
         
     return {
+        "warnings": warnings,
         "format_valid": format_valid,
         "format_violations": format_violations,
         "format_summary": format_summary,

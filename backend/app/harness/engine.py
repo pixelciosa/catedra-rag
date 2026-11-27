@@ -14,6 +14,8 @@ from app.agents.versioner import VersionerAgent
 from app.agents.knowledge_mgr import KnowledgeManagerAgent
 from app.harness.linter import MarkdownLinter
 from app.harness.auditor import CitationAuditor
+from app.harness.review import review_block
+from app.services import quote_bank, style
 
 class HarnessEngine:
     """Motor central del arnés de ingeniería que coordina los bucles deterministas de validación."""
@@ -57,7 +59,11 @@ class HarnessEngine:
         # 1. Ingestión y RAG Context
         await notify("RAG", f"Recuperando fuentes para Tema {theme_number}: {theme_title}...")
         queries = [f"{theme_title} {' '.join(subtopics)}"] + [f"{theme_title}. {s}" for s in subtopics]
-        rag_context = self.knowledge_mgr.retrieve_context_for_theme(queries, top_k=5)
+        fragments = self.knowledge_mgr.retrieve_fragments(queries, top_k=5)
+        rag_context = self.knowledge_mgr.format_context(fragments)
+
+        def review(block: str, previous: str):
+            return review_block(block, previous, CitationAuditor.load_corpus())
         
         # Extraer conceptos claves desde TEMARIO.md
         from app.services.metadata import extract_key_concepts_for_theme
@@ -78,7 +84,9 @@ class HarnessEngine:
             editor=None,
             key_concepts=key_concepts,
             draft_file_path=str(draft_file),
-            progress_callback=progress_cb
+            progress_callback=progress_cb,
+            quotes=quote_bank.build(fragments),
+            review=review
         )
 
         # Validar si ocurrió un error fatal o timeout durante la redacción inicial
@@ -158,6 +166,10 @@ class HarnessEngine:
         if not format_passed:
             await notify("FORMAT_ERROR", "❌ El borrador no supera la validación de formato. Se requiere intervención.")
 
+        style_warnings = style.warnings(current_draft)
+        if style_warnings:
+            await notify("STYLE_WARNINGS", f"⚠️ {len(style_warnings)} avisos de estilo para tu revisión.")
+
         # 5. Guardar borrador final en lessons/drafts/ y sus metadatos de validación
         from app.services.metadata import save_topic_metadata
         save_topic_metadata(theme_number, format_passed, fact_passed)
@@ -173,7 +185,8 @@ class HarnessEngine:
             "format_attempts": format_attempts,
             "fact_passed": fact_passed,
             "fact_attempts": fact_attempts,
-            "citations_audited": len(citation_results)
+            "citations_audited": len(citation_results),
+            "style_warnings": len(style_warnings)
         }
         log_file = settings.LOGS_DIR / "harness_runs.log"
         with open(log_file, "a", encoding="utf-8") as f:
@@ -189,6 +202,7 @@ class HarnessEngine:
             "format_certified": format_passed,
             "fact_certified": fact_passed,
             "citations_summary": fact_summary,
+            "warnings": style_warnings,
             "violations_summary": MarkdownLinter.get_summary_report(violations) if not format_passed else "Ninguna"
         }
 

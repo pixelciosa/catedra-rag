@@ -1,0 +1,97 @@
+import asyncio
+
+from app.agents import outline
+from app.agents.lecturer import LECTURER_SYSTEM_PROMPT, LecturerAgent
+from app.harness.review import review_block
+from app.services import citations, quote_bank
+
+SOMA = "Siempre hay el soma para calmar nuestra ira y hacernos pacientes."
+HAPPY = "El problema de la felicidad es lograr que la gente ame su servidumbre."
+BANK = [quote_bank.Quote("C1", SOMA, "[Huxley_Mundo_Pag1]", "Aldous Huxley", "Un mundo feliz"),
+        quote_bank.Quote("C2", HAPPY, "[Huxley_Mundo_Pag2]", "Aldous Huxley", "Un mundo feliz")]
+OUTLINE = """BLOQUE I
+TESIS: El placer gobierna mejor que el miedo.
+CONCEPTOS: Servidumbre feliz
+CITAS: C2, C9
+**BLOQUE II**
+TESIS: El soma anestesia.
+CITAS: C2, C1
+RETOMA: C2 - para contrastar placer y calma
+BLOQUE III
+TESIS: Sin dolor no hay carácter.
+RETOMA: C2 - otra vez
+"""
+
+
+def test_outline_gives_each_quote_to_one_block_and_allows_one_retake():
+    plans = outline.parse(OUTLINE, ["I", "II", "III"], ["C1", "C2"], [])
+    assert [p.quotes for p in plans] == [["C2"], ["C1"], []]
+    assert plans[1].retake == ("C2", "para contrastar placer y calma")
+    assert plans[2].retake is None
+    assert plans[0].thesis == "El placer gobierna mejor que el miedo."
+
+
+def test_without_a_readable_outline_the_code_distributes():
+    plans = outline.parse("no sé", ["I", "II"], ["C1", "C2"], ["Soma", "Castas", "Hipnopedia"])
+    assert [p.quotes for p in plans] == [["C1"], ["C2"]]
+    assert "Soma, Hipnopedia" in plans[0].notes and "Castas" in plans[1].notes
+
+
+def draft(monkeypatch, review=None, answers=None):
+    agent = LecturerAgent()
+    prompts = []
+
+    async def generate(prompt, context=None):
+        prompts.append(prompt)
+        if "SECCIÓN ESPECÍFICA" not in prompt:
+            return OUTLINE
+        header = prompt.split("SECCIÓN ESPECÍFICA A REDACTAR AHORA:\n")[1].split("\n")[0]
+        body = answers.pop(0) if answers else "Cuerpo del bloque."
+        return f"{header}\n\n{body}"
+
+    monkeypatch.setattr(agent, "generate_response", generate)
+    lesson = asyncio.run(agent.draft_lesson(8, "Huxley", ["Soma"], "contexto", quotes=BANK, review=review))
+    return lesson, prompts
+
+
+def test_each_block_receives_only_its_part(monkeypatch):
+    _, prompts = draft(monkeypatch)
+    first, second = prompts[1], prompts[2]
+    assert HAPPY in first and SOMA not in first
+    assert "El soma anestesia" not in first
+    assert SOMA in second and "PUEDES RETOMAR" in second
+    assert "El placer gobierna mejor" in second.split("YA TRATADO")[1].split("ÚLTIMO PÁRRAFO")[0]
+    assert "6333" not in first and "entre 5383 y 7283 caracteres" in first
+    assert "Mustafá Mond: personaje de la novela «Un mundo feliz»" in first
+
+
+def test_a_failing_block_is_rewritten_with_the_reasons(monkeypatch):
+    def review(block, previous):
+        return [{"blocking": False, "message": "demasiados debemos"}] if "mala" in block else []
+
+    lesson, prompts = draft(monkeypatch, review, ["El texto de la parte mala.", "El texto de la parte buena."])
+    assert "parte buena" in lesson and "parte mala" not in lesson
+    assert "demasiados debemos" in prompts[2]
+
+
+def test_the_best_attempt_is_kept(monkeypatch):
+    def review(block, previous):
+        count = block.count("fallo")
+        return [{"blocking": count > 1, "message": "x"}] if count else []
+
+    lesson, _ = draft(monkeypatch, review, ["El de la fallo y el fallo.", "Es el de un solo fallo.", "El de la fallo y el fallo."])
+    assert "un solo fallo" in lesson
+
+
+def test_review_separates_integrity_from_style():
+    corpus = citations.Corpus([("[Huxley_Mundo_Pag1]", SOMA)])
+    previous = f'## I. A (Minutos 0 - 15)\n\n"{SOMA}" [Huxley_Mundo_Pag1]'
+    block = f'## II. B (Minutos 15 - 45)\n\nDebemos ver. Debemos oír.\n\n"{SOMA}" [Huxley_Mundo_Pag1]'
+    problems = review_block(block, previous, corpus)
+    assert [p["blocking"] for p in problems].count(True) == 1
+    assert any("debemos" in p["message"] for p in problems if not p["blocking"])
+
+
+def test_prompt_no_longer_pushes_to_repeat():
+    for phrase in ("exhaustiv", "cada uno de los Conceptos Claves", "Extensión profunda"):
+        assert phrase not in LECTURER_SYSTEM_PROMPT

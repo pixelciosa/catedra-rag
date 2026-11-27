@@ -22,7 +22,7 @@ def engine(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "LOGS_DIR", tmp_path)
     monkeypatch.setattr(metadata, "save_topic_metadata", lambda *a: None)
     engine = HarnessEngine()
-    monkeypatch.setattr(engine.knowledge_mgr, "retrieve_context_for_theme", lambda *a, **k: "")
+    monkeypatch.setattr(engine.knowledge_mgr, "retrieve_fragments", lambda *a, **k: [])
     engine.audits = []
 
     async def audit(text, judge, corpus=None):
