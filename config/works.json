@@ -1,0 +1,31 @@
+{
+  "_nota": "Fichas para presentar obras y personajes. Redactadas por el asistente: revisar antes de dar por buenas.",
+  "works": [
+    {
+      "author": "Aldous Huxley",
+      "title": "Un mundo feliz",
+      "genre": "novela",
+      "themes": [8],
+      "characters": [
+        {"name": "Mustafá Mond", "aliases": ["Mond"], "description": "Interventor Mundial de Europa Occidental; defiende el orden del Estado Mundial."},
+        {"name": "John el Salvaje", "aliases": ["el Salvaje", "Mr. Salvaje"], "description": "Joven criado en la Reserva, fuera del Estado Mundial, que cuestiona esa civilización."},
+        {"name": "Bernard Marx", "aliases": ["Bernard"], "description": "Psicólogo de la casta Alfa que no termina de encajar."},
+        {"name": "Lenina Crowne", "aliases": ["Lenina"], "description": "Trabajadora del Centro de Incubación, adaptada al condicionamiento."},
+        {"name": "Helmholtz Watson", "aliases": ["Helmholtz"], "description": "Escritor de propaganda que quiere decir algo propio."}
+      ]
+    },
+    {
+      "author": "George Orwell",
+      "title": "1984",
+      "genre": "novela",
+      "themes": [7],
+      "characters": [
+        {"name": "Winston Smith", "aliases": ["Winston"], "description": "Funcionario del Ministerio de la Verdad y protagonista."},
+        {"name": "Julia", "aliases": [], "description": "Compañera de rebelión de Winston."},
+        {"name": "O'Brien", "aliases": [], "description": "Miembro del Partido Interior que dirige el interrogatorio de Winston."},
+        {"name": "Syme", "aliases": [], "description": "Filólogo que trabaja en el diccionario de la neolengua."},
+        {"name": "Emmanuel Goldstein", "aliases": ["Goldstein"], "description": "Enemigo oficial del Partido y supuesto autor del libro de la resistencia."}
+      ]
+    }
+  ]
+}

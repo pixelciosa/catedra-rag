@@ -10,7 +10,7 @@ from collections import Counter
 
 from app.config import settings
 from app.harness.engine import harness_engine
-from app.services import citations
+from app.services import citations, style
 from app.services.degeneration import degenerate_share
 from evals.common import RESULTS_DIR, git_commit, load_corpus, save_json, syllabus
 
@@ -33,6 +33,7 @@ def score_text(text: str, corpus) -> dict:
         "tags": len(tags),
         "tags_unknown": statuses["tag_unknown"],
         "statuses": dict(statuses),
+        "style": style.measure(text),
         "detail": checked,
     }
 
