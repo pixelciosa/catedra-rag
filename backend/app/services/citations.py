@@ -166,6 +166,52 @@ def citation_reuse_problems(text: str) -> List[Citation]:
     return problems
 
 
+MAX_QUOTE_WORDS = 60
+# Palabras seguidas iguales a una fuente, fuera de una cita, que se consideran copia.
+UNQUOTED_RUN_WORDS = 15
+_SHINGLE, _STRIDE = 24, 8
+ANY_QUOTED_RE = re.compile(r'"[^"\n]+"|“[^“”\n]+”|«[^«\n]+»')
+_SENTENCE_END = ".!?…:\"”»—"
+
+
+def integrity_problems(text: str, corpus: "Corpus") -> List[Tuple[str, Citation]]:
+    """Fallos de integridad de la fuente: (código, cita o fragmento afectado)."""
+    problems: List[Tuple[str, Citation]] = []
+    quotes = [c for c in extract(text) if c.quote is not None]
+    for citation, _ in group_uses(quotes):
+        if len(ELLIPSIS_RE.sub(" ", citation.quote).split()) > MAX_QUOTE_WORDS:
+            problems.append(("quote_too_long", citation))
+        elif corpus.cuts_sentence(citation.quote):
+            problems.append(("quote_truncated", citation))
+
+    # Citas de más de 600 caracteres: el extractor no las ve, pero siguen siendo demasiado largas.
+    for match in ANY_QUOTED_RE.finditer(text):
+        inner = match.group(0)[1:-1]
+        if len(inner) > 600 and corpus.copied_run(inner):
+            problems.append(("quote_too_long", Citation(inner, None, match.start(), match.end())))
+
+    marked = [(c.start, c.end) for c in quotes] + [m.span() for m in ANY_QUOTED_RE.finditer(text)]
+    visible = list(text)
+    for start, end in marked:
+        visible[start:end] = " " * (end - start)
+    visible = "".join(visible)
+    position = 0
+    for paragraph in text.split("\n\n"):
+        start, end = position, position + len(paragraph)
+        position = end + 2
+        body = paragraph.strip()
+        if not body or body.startswith(("#", "**Curso", "**Módulo", "**Tema")):
+            continue
+        copied = corpus.copied_run(TAG_RE.sub(" ", visible[start:end]))
+        if copied:
+            problems.append(("unquoted_source", Citation(copied, None, start, end)))
+        last = body.split("\n")[-1].strip()
+        is_list = re.match(r"([-*>|]\s|\d+[.)]\s)", last)
+        if len(body.split()) >= 12 and not is_list and not re.search(r"[.!?…:)\]\"”»*_—]$", last):
+            problems.append(("truncated_paragraph", Citation(body[-80:], None, start, end)))
+    return problems
+
+
 class Corpus:
     """Texto normalizado de las fuentes indexadas."""
 
@@ -174,11 +220,78 @@ class Corpus:
         self.chunks: List[Tuple[str, str]] = []
         self.pages: Dict[str, List[str]] = {}
         self.originals: Dict[str, List[str]] = {}
+        self.texts: List[str] = []
         for signature, text in chunks:
             normalized = normalize(text)
             self.chunks.append((signature, normalized))
+            self.texts.append(text)
             self.pages.setdefault(base_signature(signature), []).append(normalized)
             self.originals.setdefault(base_signature(signature), []).append(text)
+
+    def _shingles(self) -> Set[str]:
+        if not hasattr(self, "_index"):
+            self._index = {text[i:i + _SHINGLE] for _, text in self.chunks
+                           for i in range(0, max(1, len(text) - _SHINGLE + 1), _STRIDE)}
+        return self._index
+
+    def copied_run(self, passage: str) -> Optional[str]:
+        """Primer tramo de UNQUOTED_RUN_WORDS o más palabras que repite una fuente."""
+        words = passage.split()
+        pieces = [normalize(w) for w in words]
+        joined = "".join(pieces)
+        index = self._shingles()
+        hits = [i for i in range(len(joined) - _SHINGLE + 1) if joined[i:i + _SHINGLE] in index]
+        offsets, position = [], 0
+        for piece in pieces:
+            offsets.append((position, position + len(piece)))
+            position += len(piece)
+        run_start = previous = None
+        for hit in hits + [None]:
+            if run_start is not None and (hit is None or hit - previous > 2 * _STRIDE):
+                inside = [w for w, (a, b) in zip(words, offsets) if a >= run_start and b <= previous + _SHINGLE]
+                if len(inside) >= UNQUOTED_RUN_WORDS:
+                    return " ".join(inside)
+                run_start = None
+            if hit is not None:
+                run_start = hit if run_start is None else run_start
+                previous = hit
+        return None
+
+    def cuts_sentence(self, quote: str) -> bool:
+        """¿La cita empieza o termina a mitad de una frase en todas sus apariciones?"""
+        stripped = quote.strip(" *_")
+        segments = [normalize(s) for s in ELLIPSIS_RE.split(stripped) if len(normalize(s)) >= SEED_LENGTH]
+        if not segments:
+            return False
+        opens = ELLIPSIS_RE.match(stripped.lstrip("([ ")) is not None or stripped.startswith(("[...]", "[…]"))
+        closes = re.search(r"(\.{3}|…|\[\s*(\.{3}|…)\s*\])$", stripped) is not None
+        starts_ok = opens or self._at_boundary(segments[0], before=True)
+        ends_ok = closes or stripped.endswith((".", "!", "?")) or self._at_boundary(segments[-1], before=False)
+        return not (starts_ok and ends_ok)
+
+    def _at_boundary(self, segment: str, before: bool) -> bool:
+        """Mira el texto original alrededor de cada aparición exacta del segmento."""
+        found = False
+        for number, (_, text) in enumerate(self.chunks):
+            at = text.find(segment)
+            while at >= 0:
+                found = True
+                original = self.texts[number]
+                positions = [i for i, char in enumerate(original) for _ in normalize(char)]
+                if before:
+                    first = positions[at]
+                    previous = original[:first].rstrip(" \n¿¡(—-«“\"'")
+                    opening = original[:first].rstrip()[-1:] in ("—", "«", "“", '"')
+                    if opening or (previous and previous[-1] in _SENTENCE_END) or (
+                            not previous and original[first].isupper()):
+                        return True
+                else:
+                    after = original[positions[at + len(segment) - 1] + 1:].lstrip()
+                    if after and after[0] in _SENTENCE_END:
+                        return True
+                at = text.find(segment, at + 1)
+        # Sin aparición exacta (erratas del PDF) no se puede juzgar.
+        return not found
 
     def has_signature(self, tag: str) -> bool:
         return base_signature(tag) in self.pages

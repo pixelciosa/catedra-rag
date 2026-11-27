@@ -12,6 +12,10 @@ Para cada cita rechazada elige una opción:
 a) sustituirla por una frase copiada literalmente de los FRAGMENTOS del contexto, seguida de la firma de ese fragmento; o
 b) quitar las comillas y la firma y exponer la idea como reflexión propia, sin atribuirla a ninguna fuente.
 
+Una cita debe ser una frase completa de la fuente, de hasta 60 palabras, entre comillas y con su firma.
+El texto copiado sin comillas se sustituye por una cita así o se explica con tus palabras.
+Una frase cortada se completa con tus palabras o se elimina.
+
 No añadas otras citas ni firmas. Conserva el resto del párrafo, su extensión y su tono.
 Devuelve únicamente el párrafo reescrito.
 

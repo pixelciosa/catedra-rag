@@ -10,6 +10,10 @@ ERRORS = {
     "quote_not_found": "El texto entrecomillado no aparece en ninguna fuente de /knowledge_base/.",
     "tag_unknown": "La firma no corresponde a ninguna fuente indexada.",
     "tag_mismatch": "La cita existe, pero no en la fuente que indica la firma.",
+    "quote_too_long": f"La cita supera las {citations.MAX_QUOTE_WORDS} palabras.",
+    "quote_truncated": "La cita empieza o termina a mitad de una frase de la fuente.",
+    "unquoted_source": "Texto copiado de una fuente sin comillas ni firma.",
+    "truncated_paragraph": "El párrafo termina con una frase a medias.",
 }
 
 PARAPHRASE_PROMPT = """Decide si el FRAGMENTO de la fuente respalda la AFIRMACIÓN que lo cita.
@@ -58,7 +62,7 @@ class CitationAuditor:
     ) -> Tuple[bool, List[Dict[str, Any]], str]:
         """Comprobación determinista. Las paráfrasis quedan en REVIEW (ver audit_with_paraphrases)."""
         extracted = citations.extract(text)
-        corpus = corpus or (cls.load_corpus() if extracted else None)
+        corpus = corpus or cls.load_corpus()
         results = []
         for item in extracted:
             verdict = citations.check(item, corpus)
@@ -80,7 +84,23 @@ class CitationAuditor:
             if status in ERRORS:
                 entry["error"] = ERRORS[status]
             results.append(entry)
+        cls._add_integrity(text, corpus, results)
         return cls._verdict(results)
+
+    @staticmethod
+    def _add_integrity(text: str, corpus: citations.Corpus, results: List[Dict[str, Any]]) -> None:
+        """Marca las citas cortadas o largas y añade el texto copiado o inacabado."""
+        by_start = {r["start"]: r for r in results}
+        for code, item in citations.integrity_problems(text, corpus):
+            entry = by_start.get(item.start) if code.startswith("quote_") else None
+            if entry and entry["status"] == "FAIL":
+                continue  # ya está rechazada por otro motivo
+            if not entry:
+                entry = {"start": item.start, "quote": item.quote, "claim": None, "author": "Sin firma",
+                         "explicit_signature": None, "confidence": 0.0, "suggested_signature": None}
+                results.append(entry)
+            entry.update(check=code, status="FAIL", verified=False, error=ERRORS[code])
+        results.sort(key=lambda r: r["start"])
 
     @classmethod
     async def audit_with_paraphrases(
