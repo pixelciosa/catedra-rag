@@ -10,10 +10,8 @@ El sistema está estructurado para operar de manera desacoplada, reproducible y 
 ├── AGENTS.md                      # Especificación de roles, prompts y configuración de los 5 agentes + Orquestador
 ├── WORKFLOW_HARNESS.md            # Protocolo del arnés, bucle de orquestación y reintentos (hasta 3)
 ├── VALIDATION_RULES.md            # Heurísticas de contraste documental y linter sintáctico de formato
-├── PLAN.md                        # Plan maestro de implementación del sistema
 ├── MEMORIA.md                     # Registro vivo de contexto, optimización de tokens y directrices
-├── TODO.md                        # Backlog de tareas por fases
-├── QUESTIONS.md                   # Bitácora de decisiones y acuerdos técnicos
+├── docs/                          # Caso de estudio, pendientes y documentos históricos
 ├── TEMARIO.md                     # Programa integral oficial del curso (16 Temas)
 ├── SOURCES_CATALOG.md             # Catálogo unificado de fuentes indexadas con firmas de metadatos
 ├── CHANGELOG.md                   # Historial de versiones y auditoría de cambios

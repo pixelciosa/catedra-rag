@@ -5,9 +5,25 @@
 [![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF.svg?style=flat&logo=vite)](https://vitejs.dev)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG_Vector_Store-orange.svg?style=flat)](https://trychroma.com)
 [![NVIDIA NIM](https://img.shields.io/badge/NVIDIA_NIM-API-76B900.svg?style=flat&logo=nvidia)](https://build.nvidia.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > **Plataforma de Ingeniería de Arnés y Orquestación Multi-Agente para la Generación, Validación Fáctica y Publicación Oficial de Lecciones Universitarias Magistrales (90 minutos) sobre Filosofía, Sociología y Ética de la Inteligencia Artificial.**
+
+---
+
+## 📊 Caso de estudio: antes y después
+
+Proyecto de portfolio de ingeniería de IA: partir de un generador que «validaba» cualquier cosa, medirlo y corregirlo.
+
+| Métrica (5 lecciones por corrida) | Antes | Después |
+| :--- | ---: | ---: |
+| Citas textuales del primer borrador presentes en el corpus | 28% (5 de 18) | 90% (9 de 10) |
+| Texto final que no es prosa legible | 46% | 0% |
+| Recuperación `hit@8` (34 consultas) | 0,29 | 0,53 |
+| Tokens por lección | 115.198 | 77.353 |
+
+Muestra pequeña, una ejecución por corrida y evaluaciones propias. Estas cifras son de la primera iteración; la segunda, centrada en la escritura, usa más llamadas y tokens. **Limitación abierta:** las lecciones cumplen las reglas, pero todavía les falta hilo narrativo para ser buenas clases magistrales.
+
+Método, resultados completos y límites: [docs/CASO_DE_ESTUDIO.md](docs/CASO_DE_ESTUDIO.md) · Próximos experimentos: [docs/PENDIENTES.md](docs/PENDIENTES.md)
 
 ---
 
@@ -15,7 +31,7 @@
 
 **Cátedra-AI-Lesson-Engine** es un entorno interactivo y automatizado diseñado para redactar guiones magistrales de nivel doctorado (PhD). Cruza con rigor la metafísica clásica y cristiana (Sócrates, Platón, Aristóteles, Boecio, Mounier, Schopenhauer, Marco Aurelio) con la arquitectura computacional moderna (Transformers, Espacios Latentes, Funciones de Pérdida, Backpropagation, RLHF).
 
-El sistema se apoya en un **arnés de validación (*Harness Engineering*)**: un linter de formato y una auditoría que compara cada cita y firma con las fuentes indexadas (PDFs y transcripciones de video con minutaje). Una lección que no supera ambas no se puede publicar. Las mediciones de antes y después están en [docs/CASO_DE_ESTUDIO.md](docs/CASO_DE_ESTUDIO.md).
+El sistema se apoya en un **arnés de validación (*Harness Engineering*)**: un linter de formato y una auditoría que compara cada cita y firma con las fuentes indexadas (PDFs y transcripciones de video con minutaje). Una lección que no supera ambas no se puede publicar.
 
 ---
 
@@ -49,7 +65,7 @@ El sistema se apoya en un **arnés de validación (*Harness Engineering*)**: un 
 ```
 
 1. **Agente Orquestador (`Orchestrator`):** Coordina la máquina de estados del ciclo de vida y los reintentos automáticos (hasta 3 iteraciones).
-2. **Agente Gestor de Conocimiento (`KnowledgeManager`):** Ingesta, limpia, segmenta semánticamente y vectoriza libros PDF y transcripciones de YouTube generando firmas canónicas (ej. `[George Orwell_1984_Pag204]`, `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
+2. **Agente Gestor de Conocimiento (`KnowledgeManager`):** Ingesta, limpia y vectoriza libros PDF (en fragmentos de unas 250 palabras) y transcripciones de YouTube (en bloques identificados por minuto), generando firmas de trazabilidad (ej. `[George Orwell_1984_Pag204]`, `[Karen Hao_AgendaOcultaChatGPT_Min05:12]`).
 3. **Agente Catedrático (`LecturerAgent`):** Redacta el guion oral de 90 minutos (~35.000 a 42.000 caracteres) con voz docente solemne, dialéctica socrática e interpelación a los estudiantes.
 4. **Agente Editor Estilístico (`EditorAgent`):** Audita la jerarquía de encabezados (`H1-H3`), prohíbe diagramas ASCII en bloques de código y estructura la narrativa.
 5. **Agente Fact-Checker (`FactCheckerAgent`):** Reescribe los párrafos cuyas citas rechaza la auditoría; un revisor LLM evalúa las paráfrasis con firma.
@@ -90,55 +106,72 @@ Cada lección generada sigue el estándar editorial unificado:
 
 ## 🚀 Inicio Rápido (Quickstart)
 
-### 1. Prerrequisitos
-* **Python 3.10+**
-* **Node.js 18+** y **npm**
-* Clave de API de [NVIDIA NIM](https://build.nvidia.com) y un modelo de chat disponible en su catálogo.
+> La aplicación no tiene autenticación y acepta peticiones de cualquier origen: úsela solo en su equipo, no la exponga a Internet.
 
-### 2. Clonar y Configurar Entorno
+### 1. Prerrequisitos
+* **Python 3.11** (también para descargar el modelo de embeddings si usa Docker)
+* **Docker** con Compose, o **Node.js 18+** y **npm** para ejecutarla sin Docker
+* Clave de API de [NVIDIA NIM](https://build.nvidia.com) y un modelo de chat disponible en su catálogo
+
+### 2. Clonar, configurar y preparar
+
 ```bash
-git clone https://github.com/tu-usuario/catedra-ai-lesson-engine.git
+git clone <URL-del-repositorio> catedra-ai-lesson-engine
 cd catedra-ai-lesson-engine
 
 # Copiar variables de entorno
 cp .env.example .env
 ```
 
-Edita `.env` y coloca tu API Key de NVIDIA:
+Edite `.env` y coloque su clave de NVIDIA:
 ```ini
 NVIDIA_API_KEY=nvapi-tuClaveAqui
 # Cualquier modelo de chat del catálogo (Gemma 4 31B se retiró el 2026-11-24)
 LLM_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
 ```
 
-El corpus (PDFs con derechos de autor) y el índice no se incluyen en el repositorio: coloque sus fuentes en `knowledge_base/pdf/` y ejecute la ingestión (`POST /api/ingest`).
+Instale las dependencias y descargue el modelo de embeddings multilingüe (487 MB, una sola vez; queda en `~/.cache/catedra`):
 
-### 3. Backend (FastAPI & ChromaDB)
 ```bash
-# Crear entorno virtual e instalar dependencias
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
-
-# Modelo de embeddings multilingüe (487 MB, una sola vez)
 (cd backend && python -m scripts.download_embedding_model)
-
-# Solo si ya existía un índice creado con MiniLM
-(cd backend && python -m scripts.reindex)
-
-# Ejecutar servidor backend
-PYTHONPATH=backend uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### 4. Frontend (React & Vite)
-En una nueva terminal:
+### 3a. Ejecutar con Docker
+
+```bash
+docker compose up -d --build
+```
+
+### 3b. Ejecutar sin Docker
+
+Backend, desde la raíz del proyecto y con el entorno virtual activado:
+```bash
+PYTHONPATH=backend uvicorn app.main:app --port 8000 --reload
+```
+
+Frontend, en otra terminal:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Abre tu navegador en **[http://localhost:5173](http://localhost:5173)**.
+En ambos casos, abra **[http://localhost:5173](http://localhost:5173)**.
+
+### 4. Cargar las fuentes
+
+El corpus (libros con derechos de autor) y el índice no se incluyen en el repositorio. Coloque sus PDFs en `knowledge_base/pdf/` (nombrados `Titulo-Autor.pdf`, de donde se deducen autor y obra), liste sus videos en `knowledge_base/transcripts/enlaces_youtube.txt` y, con el backend en marcha, ejecute la ingestión, que también regenera `SOURCES_CATALOG.md`:
+
+```bash
+curl -X POST http://localhost:8000/api/ingest
+```
+
+Las fichas de obras y personajes se editan en `config/works.json`.
+
+Solo si ya tenía un índice creado con la versión anterior (MiniLM), re-indéxelo con `(cd backend && python -m scripts.reindex)`.
 
 ---
 
@@ -176,6 +209,8 @@ Pruebas con `pytest` del linter, el parser, la auditoría de citas, la reparaci�
 │   ├── src/                 # Aplicación React, barra de estadísticas en vivo y Skeletons
 │   ├── package.json
 │   └── vite.config.ts
+├── config/                  # Parámetros del arnés y fichas de obras (works.json)
+├── docs/                    # Caso de estudio, pendientes y documentos históricos
 ├── knowledge_base/
 │   ├── pdf/                 # Corpus de libros y ensayos en PDF
 │   └── transcripts/         # Transcripciones y fuentes multimedia
@@ -186,7 +221,7 @@ Pruebas con `pytest` del linter, el parser, la auditoría de citas, la reparaci�
 ├── ARCHITECTURE.md          # Arquitectura del sistema y flujo de datos
 ├── CHANGELOG.md             # Historial de versiones del curso
 ├── MEMORIA.md               # Contexto operativo y decisiones del Catedrático
-├── SOURCES_CATALOG.md       # Catálogo indexado de fuentes RAG (4.042 chunks)
+├── SOURCES_CATALOG.md       # Catálogo de las fuentes indexadas
 ├── TEMARIO.md               # Plan de estudios integral de 16 temas
 ├── VALIDATION_RULES.md      # Heurísticas de validación y tolerancia cero
 ├── .gitignore               # Protección estricta de secretos y caches
@@ -197,4 +232,4 @@ Pruebas con `pytest` del linter, el parser, la auditoría de citas, la reparaci�
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+Licencia pendiente de definir.

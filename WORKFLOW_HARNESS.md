@@ -105,6 +105,6 @@ Para evitar bucles infinitos y minimizar el consumo innecesario de tokens, el ar
 
 ## 5. Estrategias Anti-Desperdicio de Tokens y Anti-Deriva
 
-1. **Smart Chunking con Firmas Canónicas:** Toda fuente está pre-indexada con su minutaje o número de página (`[Autor_Obra_Pag]`, `[Autor_Video_Min]`), reduciendo el ruido de contexto.
+1. **Fragmentos con firma de trazabilidad:** Toda fuente está pre-indexada con su minutaje o número de página (`[Autor_Obra_Pag]`, `[Autor_Video_Min]`), reduciendo el ruido de contexto.
 2. **Generación Modular de Bloques:** La lección se redacta en secciones delimitadas que garantizan la profundidad requerida sin truncamiento de contexto.
 3. **Persistencia Transaccional:** Cada paso exitoso del arnés se guarda en `/lessons/drafts/` para evitar re-ejecuciones costosas si ocurre una interrupción de red.
