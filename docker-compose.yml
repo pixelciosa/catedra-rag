@@ -19,9 +19,11 @@ services:
       - ./SOURCES_CATALOG.md:/app/SOURCES_CATALOG.md
       - ./CHANGELOG.md:/app/CHANGELOG.md
       - ./MEMORIA.md:/app/MEMORIA.md
+      - ./WIP Lecciones pre aprobadas.md:/app/WIP Lecciones pre aprobadas.md
       - ./backend/app:/app/app
     environment:
       - PYTHONUNBUFFERED=1
+      - CATEDRA_ROOT=/app
 
   frontend:
     build:

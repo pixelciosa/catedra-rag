@@ -4,7 +4,10 @@ from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Directorio raíz del proyecto
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+# Fuera de Docker se deduce de la ubicación de este archivo (<raíz>/backend/app/config.py).
+# Dentro del contenedor el código vive en /app/app, así que esa cuenta daría "/":
+# docker-compose define CATEDRA_ROOT=/app para corregirlo.
+ROOT_DIR = Path(os.getenv("CATEDRA_ROOT") or Path(__file__).resolve().parent.parent.parent)
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
