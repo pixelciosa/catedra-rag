@@ -1,0 +1,238 @@
+{
+  "label": "voz_aula_final",
+  "commit": "0effc38",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "themes": [
+    8,
+    7,
+    2
+  ],
+  "totals": {
+    "lessons": 3,
+    "gate_fact_passed": 1,
+    "errors": 0,
+    "first_draft": {
+      "chars": 113819,
+      "quotes": 33,
+      "quotes_in_corpus": 33,
+      "quotes_verified_with_tag": 31,
+      "quotes_not_in_corpus": 0,
+      "tags": 39,
+      "tags_unknown": 0,
+      "degenerate_share": 0.0,
+      "verified_quote_rate": 1.0
+    },
+    "final": {
+      "chars": 113623,
+      "quotes": 34,
+      "quotes_in_corpus": 34,
+      "quotes_verified_with_tag": 32,
+      "quotes_not_in_corpus": 0,
+      "tags": 39,
+      "tags_unknown": 0,
+      "degenerate_share": 0.0,
+      "verified_quote_rate": 1.0
+    },
+    "llm_calls_per_lesson": 35.3,
+    "failed_calls_per_lesson": 0.0,
+    "truncated_calls_per_lesson": 0.0,
+    "prompt_tokens_per_lesson": 231392.0,
+    "completion_tokens_per_lesson": 17676.3,
+    "wall_time_s_per_lesson": 351.1,
+    "cost_usd_per_lesson": null
+  },
+  "runs": [
+    {
+      "theme": 8,
+      "title": "El Hedonismo de Huxley como Herramienta de Dominio",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": false,
+      "fact_retries": 2,
+      "first_draft": {
+        "chars": 35955,
+        "degenerate_share": 0.0,
+        "quotes": 10,
+        "quotes_in_corpus": 10,
+        "quotes_verified_with_tag": 9,
+        "quotes_not_in_corpus": 0,
+        "tags": 10,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 9,
+          "tag_only": 1,
+          "verified_untagged": 1
+        },
+        "style": {
+          "chars": 35955,
+          "debemos": 1,
+          "avg_paragraph_words": 47,
+          "long_paragraphs": 1,
+          "repeated_sentences": 4,
+          "unpresented_characters": 0
+        }
+      },
+      "final": {
+        "chars": 35924,
+        "degenerate_share": 0.0,
+        "quotes": 10,
+        "quotes_in_corpus": 10,
+        "quotes_verified_with_tag": 9,
+        "quotes_not_in_corpus": 0,
+        "tags": 10,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 9,
+          "tag_only": 1,
+          "verified_untagged": 1
+        },
+        "style": {
+          "chars": 35924,
+          "debemos": 1,
+          "avg_paragraph_words": 47,
+          "long_paragraphs": 1,
+          "repeated_sentences": 4,
+          "unpresented_characters": 0
+        }
+      },
+      "metrics": {
+        "llm_calls": 28,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 207572,
+        "completion_tokens": 16551,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 209.85,
+        "cost_usd": null,
+        "wall_time_s": 214.17
+      }
+    },
+    {
+      "theme": 7,
+      "title": "La Vigilancia Orwelliana y el Control del Pensamiento",
+      "error": false,
+      "format_passed": false,
+      "gate_fact_passed": true,
+      "fact_retries": 1,
+      "first_draft": {
+        "chars": 41573,
+        "degenerate_share": 0.0,
+        "quotes": 13,
+        "quotes_in_corpus": 13,
+        "quotes_verified_with_tag": 13,
+        "quotes_not_in_corpus": 0,
+        "tags": 14,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 13,
+          "tag_only": 1
+        },
+        "style": {
+          "chars": 41573,
+          "debemos": 1,
+          "avg_paragraph_words": 52,
+          "long_paragraphs": 5,
+          "repeated_sentences": 5,
+          "unpresented_characters": 0
+        }
+      },
+      "final": {
+        "chars": 41554,
+        "degenerate_share": 0.0,
+        "quotes": 14,
+        "quotes_in_corpus": 14,
+        "quotes_verified_with_tag": 14,
+        "quotes_not_in_corpus": 0,
+        "tags": 14,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 14
+        },
+        "style": {
+          "chars": 41554,
+          "debemos": 1,
+          "avg_paragraph_words": 52,
+          "long_paragraphs": 5,
+          "repeated_sentences": 5,
+          "unpresented_characters": 0
+        }
+      },
+      "metrics": {
+        "llm_calls": 27,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 199035,
+        "completion_tokens": 18282,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 245.89,
+        "cost_usd": null,
+        "wall_time_s": 248.64
+      }
+    },
+    {
+      "theme": 2,
+      "title": "Metafísica de la Voluntad vs. El Intelecto Maquinal",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": false,
+      "fact_retries": 2,
+      "first_draft": {
+        "chars": 36291,
+        "degenerate_share": 0.0,
+        "quotes": 10,
+        "quotes_in_corpus": 10,
+        "quotes_verified_with_tag": 9,
+        "quotes_not_in_corpus": 0,
+        "tags": 15,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 9,
+          "verified_untagged": 1,
+          "tag_only": 6
+        },
+        "style": {
+          "chars": 36291,
+          "debemos": 2,
+          "avg_paragraph_words": 48,
+          "long_paragraphs": 4,
+          "repeated_sentences": 5,
+          "unpresented_characters": 0
+        }
+      },
+      "final": {
+        "chars": 36145,
+        "degenerate_share": 0.0,
+        "quotes": 10,
+        "quotes_in_corpus": 10,
+        "quotes_verified_with_tag": 9,
+        "quotes_not_in_corpus": 0,
+        "tags": 15,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 9,
+          "verified_untagged": 1,
+          "tag_only": 6
+        },
+        "style": {
+          "chars": 36145,
+          "debemos": 2,
+          "avg_paragraph_words": 48,
+          "long_paragraphs": 3,
+          "repeated_sentences": 5,
+          "unpresented_characters": 0
+        }
+      },
+      "metrics": {
+        "llm_calls": 51,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 287569,
+        "completion_tokens": 18196,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 587.31,
+        "cost_usd": null,
+        "wall_time_s": 590.46
+      }
+    }
+  ]
+}

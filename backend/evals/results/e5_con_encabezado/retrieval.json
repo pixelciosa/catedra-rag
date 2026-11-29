@@ -1,0 +1,22 @@
+{
+  "label": "e5_con_encabezado",
+  "commit": "10ecc24",
+  "queries": 34,
+  "metrics": {
+    "hit@1": 0.324,
+    "hit@5": 0.5,
+    "hit@8": 0.529,
+    "hit@10": 0.559,
+    "mrr@10": 0.394,
+    "theme_source_share@8": 0.929
+  },
+  "theme_source_share": {
+    "2": 1.0,
+    "6": 1.0,
+    "7": 0.875,
+    "8": 0.75,
+    "9": 1.0,
+    "12": 0.875,
+    "13": 1.0
+  }
+}

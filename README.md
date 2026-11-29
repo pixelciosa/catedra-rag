@@ -48,7 +48,7 @@ Proyecto de portfolio de ingeniería de IA: partir de un generador que «validab
 
 Muestra pequeña, una ejecución por corrida y evaluaciones propias. Estas cifras son de la primera iteración; la segunda, centrada en la escritura, usa más llamadas y tokens. **Limitación abierta:** las lecciones cumplen las reglas, pero todavía les falta hilo narrativo para ser buenas clases magistrales.
 
-Método, resultados completos y límites: [docs/CASO_DE_ESTUDIO.md](docs/CASO_DE_ESTUDIO.md) · Próximos experimentos: [docs/PENDIENTES.md](docs/PENDIENTES.md)
+Método, resultados y límites: [docs/CASO_DE_ESTUDIO.md](docs/CASO_DE_ESTUDIO.md) · [Ejemplos](docs/EJEMPLOS.md) · Próximos experimentos: [docs/PENDIENTES.md](docs/PENDIENTES.md)
 
 ---
 
@@ -141,8 +141,8 @@ Cada lección generada sigue el estándar editorial unificado:
 ### 2. Clonar, configurar y preparar
 
 ```bash
-git clone <URL-del-repositorio> catedra-ai-lesson-engine
-cd catedra-ai-lesson-engine
+git clone https://github.com/pixelciosa/catedra-rag.git
+cd catedra-rag
 
 # Copiar variables de entorno
 cp .env.example .env
@@ -259,4 +259,8 @@ Pruebas con `pytest` del linter, el parser, la auditoría de citas, la reparaci�
 
 ## 📄 Licencia
 
-Licencia pendiente de definir.
+El **código** se publica bajo la [licencia MIT](LICENSE).
+
+La licencia no cubre el temario ni el material del curso (incluidos los fragmentos de lecciones, las capturas y el video), que quedan con todos los derechos reservados. Las citas de libros y videos pertenecen a sus autores.
+
+Este repositorio no incluye las fuentes, el índice, las lecciones del curso ni los textos generados en las evaluaciones; se publican sus métricas y [dos ejemplos](docs/EJEMPLOS.md).

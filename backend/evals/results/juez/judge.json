@@ -1,0 +1,11 @@
+{
+  "label": "juez",
+  "commit": "770db40",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "metrics": {
+    "faithful": 34,
+    "faithful_accepted": 32,
+    "false": 16,
+    "false_accepted": 1
+  }
+}

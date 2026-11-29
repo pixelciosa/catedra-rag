@@ -1,0 +1,82 @@
+{
+  "preaprobada_1": {
+    "chars": 12964,
+    "debemos": 0,
+    "avg_paragraph_words": 25,
+    "long_paragraphs": 0,
+    "repeated_sentences": 0,
+    "unpresented_characters": 0
+  },
+  "preaprobada_2": {
+    "chars": 12014,
+    "debemos": 0,
+    "avg_paragraph_words": 33,
+    "long_paragraphs": 2,
+    "repeated_sentences": 0,
+    "unpresented_characters": 0
+  },
+  "preaprobada_3": {
+    "chars": 9348,
+    "debemos": 0,
+    "avg_paragraph_words": 33,
+    "long_paragraphs": 1,
+    "repeated_sentences": 0,
+    "unpresented_characters": 0
+  },
+  "preaprobada_4": {
+    "chars": 12245,
+    "debemos": 0,
+    "avg_paragraph_words": 16,
+    "long_paragraphs": 0,
+    "repeated_sentences": 0,
+    "unpresented_characters": 0
+  },
+  "preaprobada_5": {
+    "chars": 8991,
+    "debemos": 0,
+    "avg_paragraph_words": 24,
+    "long_paragraphs": 1,
+    "repeated_sentences": 0,
+    "unpresented_characters": 0
+  },
+  "preaprobada_6": {
+    "chars": 18568,
+    "debemos": 2,
+    "avg_paragraph_words": 38,
+    "long_paragraphs": 2,
+    "repeated_sentences": 0,
+    "unpresented_characters": 0
+  },
+  "tema8_reuso/tema_08_final.md": {
+    "chars": 53803,
+    "debemos": 29,
+    "avg_paragraph_words": 113,
+    "long_paragraphs": 59,
+    "repeated_sentences": 21,
+    "unpresented_characters": 1
+  },
+  "tema8_estructura/tema_08_final.md": {
+    "chars": 38128,
+    "debemos": 18,
+    "avg_paragraph_words": 104,
+    "long_paragraphs": 44,
+    "repeated_sentences": 5,
+    "unpresented_characters": 2
+  },
+  "despues_v2/tema_07_final.md": {
+    "chars": 47610,
+    "debemos": 27,
+    "avg_paragraph_words": 124,
+    "long_paragraphs": 54,
+    "repeated_sentences": 15,
+    "unpresented_characters": 0
+  },
+  "despues_v2/tema_02_final.md": {
+    "chars": 44861,
+    "debemos": 13,
+    "avg_paragraph_words": 111,
+    "long_paragraphs": 53,
+    "repeated_sentences": 75,
+    "unpresented_characters": 0
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "commit": "770db40",
+  "min_verified": 3,
+  "lessons": [
+    {
+      "theme": 2,
+      "citations_ok": true,
+      "format_ok": true,
+      "passed": 4,
+      "failed": 0,
+      "verbatim": 2
+    },
+    {
+      "theme": 5,
+      "citations_ok": true,
+      "format_ok": true,
+      "passed": 8,
+      "failed": 0,
+      "verbatim": 0
+    },
+    {
+      "theme": 7,
+      "citations_ok": true,
+      "format_ok": true,
+      "passed": 4,
+      "failed": 0,
+      "verbatim": 3
+    },
+    {
+      "theme": 12,
+      "citations_ok": true,
+      "format_ok": true,
+      "passed": 7,
+      "failed": 0,
+      "verbatim": 3
+    },
+    {
+      "theme": 13,
+      "citations_ok": false,
+      "format_ok": true,
+      "passed": 1,
+      "failed": 0,
+      "verbatim": 1
+    }
+  ]
+}

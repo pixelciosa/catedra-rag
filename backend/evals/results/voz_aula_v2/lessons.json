@@ -1,0 +1,107 @@
+{
+  "label": "voz_aula_v2",
+  "commit": "5db0074",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "themes": [
+    8
+  ],
+  "totals": {
+    "lessons": 1,
+    "gate_fact_passed": 1,
+    "errors": 0,
+    "first_draft": {
+      "chars": 38173,
+      "quotes": 8,
+      "quotes_in_corpus": 8,
+      "quotes_verified_with_tag": 8,
+      "quotes_not_in_corpus": 0,
+      "tags": 9,
+      "tags_unknown": 0,
+      "degenerate_share": 0.0,
+      "verified_quote_rate": 1.0
+    },
+    "final": {
+      "chars": 38173,
+      "quotes": 8,
+      "quotes_in_corpus": 8,
+      "quotes_verified_with_tag": 8,
+      "quotes_not_in_corpus": 0,
+      "tags": 9,
+      "tags_unknown": 0,
+      "degenerate_share": 0.0,
+      "verified_quote_rate": 1.0
+    },
+    "llm_calls_per_lesson": 23.0,
+    "failed_calls_per_lesson": 0.0,
+    "truncated_calls_per_lesson": 0.0,
+    "prompt_tokens_per_lesson": 184426.0,
+    "completion_tokens_per_lesson": 15839.0,
+    "wall_time_s_per_lesson": 258.8,
+    "cost_usd_per_lesson": null
+  },
+  "runs": [
+    {
+      "theme": 8,
+      "title": "El Hedonismo de Huxley como Herramienta de Dominio",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": true,
+      "fact_retries": 0,
+      "first_draft": {
+        "chars": 38173,
+        "degenerate_share": 0.0,
+        "quotes": 8,
+        "quotes_in_corpus": 8,
+        "quotes_verified_with_tag": 8,
+        "quotes_not_in_corpus": 0,
+        "tags": 9,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 8,
+          "tag_only": 1
+        },
+        "style": {
+          "chars": 38173,
+          "debemos": 0,
+          "avg_paragraph_words": 50,
+          "long_paragraphs": 11,
+          "repeated_sentences": 0,
+          "unpresented_characters": 1
+        }
+      },
+      "final": {
+        "chars": 38173,
+        "degenerate_share": 0.0,
+        "quotes": 8,
+        "quotes_in_corpus": 8,
+        "quotes_verified_with_tag": 8,
+        "quotes_not_in_corpus": 0,
+        "tags": 9,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 8,
+          "tag_only": 1
+        },
+        "style": {
+          "chars": 38173,
+          "debemos": 0,
+          "avg_paragraph_words": 50,
+          "long_paragraphs": 11,
+          "repeated_sentences": 0,
+          "unpresented_characters": 1
+        }
+      },
+      "metrics": {
+        "llm_calls": 23,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 184426,
+        "completion_tokens": 15839,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 254.64,
+        "cost_usd": null,
+        "wall_time_s": 258.79
+      }
+    }
+  ]
+}

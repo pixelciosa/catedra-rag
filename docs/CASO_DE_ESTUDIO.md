@@ -106,7 +106,7 @@ Una lección aprobada resultó, al leerla, circular y con un fragmento del libro
 * **Extensión:** en estas corridas las lecciones medían unos 45.000 caracteres frente a los 12.000-20.000 de la especificación de entonces.
 * **Evaluaciones propias:** las consultas y los casos del revisor los redactó el mismo asistente de IA que hizo los cambios, sin revisión independiente.
 * **Decisión tomada mirando el conjunto de prueba:** anteponer autor y obra se decidió tras ver los resultados. Sin ese cambio, `hit@8` era 0,56 (frente a 0,53) y el contexto del libro correcto 55% (frente a 93%).
-* **Lecciones previas:** las 6 lecciones de `WIP Lecciones pre aprobadas.md` no superan la nueva auditoría.
+* **Lecciones previas:** las 6 lecciones previas del curso (no incluidas aquí) no superan la nueva auditoría.
 * **Estructura no medida:** estas corridas no controlaban el orden de los bloques. La lección del tema 13 de `despues_v2` repite los bloques IV y V. La regla que hoy lo rechaza se añadió después y las mediciones no se repitieron.
 * **La línea base no es el sistema original:** Gemma 4 ya no está disponible.
 
@@ -121,4 +121,4 @@ cd backend
 ../.venv/bin/python -m evals.eval_judge juez
 ```
 
-Los resultados de cada corrida, con los textos generados, están en `backend/evals/results/`.
+Las métricas de cada corrida están en `backend/evals/results/`, y hay dos casos concretos en [EJEMPLOS.md](EJEMPLOS.md). Los textos generados y las lecciones del curso no se incluyen en este repositorio, así que `evals/rescore.py` y `evals/reaudit.py` solo funcionan sobre corridas propias.

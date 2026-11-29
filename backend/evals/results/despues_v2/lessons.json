@@ -1,0 +1,283 @@
+{
+  "label": "despues_v2",
+  "commit": "25bec43",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "themes": [
+    2,
+    5,
+    7,
+    12,
+    13
+  ],
+  "totals": {
+    "lessons": 5,
+    "gate_fact_passed": 4,
+    "errors": 0,
+    "first_draft": {
+      "chars": 227964,
+      "quotes": 10,
+      "quotes_in_corpus": 9,
+      "quotes_verified_with_tag": 7,
+      "quotes_not_in_corpus": 1,
+      "tags": 22,
+      "tags_unknown": 2,
+      "degenerate_share": 0.0,
+      "verified_quote_rate": 0.9
+    },
+    "final": {
+      "chars": 228030,
+      "quotes": 9,
+      "quotes_in_corpus": 9,
+      "quotes_verified_with_tag": 7,
+      "quotes_not_in_corpus": 0,
+      "tags": 22,
+      "tags_unknown": 0,
+      "degenerate_share": 0.0,
+      "verified_quote_rate": 1.0
+    },
+    "llm_calls_per_lesson": 10.6,
+    "failed_calls_per_lesson": 0.0,
+    "truncated_calls_per_lesson": 0.0,
+    "prompt_tokens_per_lesson": 66988.6,
+    "completion_tokens_per_lesson": 10364.8,
+    "wall_time_s_per_lesson": 148.8,
+    "cost_usd_per_lesson": null
+  },
+  "runs": [
+    {
+      "theme": 2,
+      "title": "Metafísica de la Voluntad vs. El Intelecto Maquinal",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": true,
+      "fact_retries": 1,
+      "first_draft": {
+        "chars": 44863,
+        "degenerate_share": 0.0,
+        "quotes": 3,
+        "quotes_in_corpus": 2,
+        "quotes_verified_with_tag": 1,
+        "quotes_not_in_corpus": 1,
+        "tags": 3,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified_untagged": 1,
+          "tag_only": 2,
+          "verified": 1,
+          "quote_not_found": 1
+        }
+      },
+      "final": {
+        "chars": 44861,
+        "degenerate_share": 0.0,
+        "quotes": 2,
+        "quotes_in_corpus": 2,
+        "quotes_verified_with_tag": 1,
+        "quotes_not_in_corpus": 0,
+        "tags": 3,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified_untagged": 1,
+          "tag_only": 2,
+          "verified": 1
+        }
+      },
+      "metrics": {
+        "llm_calls": 10,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 75302,
+        "completion_tokens": 10557,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 181.65,
+        "cost_usd": null,
+        "wall_time_s": 184.01
+      }
+    },
+    {
+      "theme": 5,
+      "title": "Los Límites Lógicos de la Razón Algorítmica",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": true,
+      "fact_retries": 0,
+      "first_draft": {
+        "chars": 45362,
+        "degenerate_share": 0.0,
+        "quotes": 0,
+        "quotes_in_corpus": 0,
+        "quotes_verified_with_tag": 0,
+        "quotes_not_in_corpus": 0,
+        "tags": 8,
+        "tags_unknown": 0,
+        "statuses": {
+          "tag_only": 8
+        }
+      },
+      "final": {
+        "chars": 45362,
+        "degenerate_share": 0.0,
+        "quotes": 0,
+        "quotes_in_corpus": 0,
+        "quotes_verified_with_tag": 0,
+        "quotes_not_in_corpus": 0,
+        "tags": 8,
+        "tags_unknown": 0,
+        "statuses": {
+          "tag_only": 8
+        }
+      },
+      "metrics": {
+        "llm_calls": 13,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 68937,
+        "completion_tokens": 10245,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 224.37,
+        "cost_usd": null,
+        "wall_time_s": 224.69
+      }
+    },
+    {
+      "theme": 7,
+      "title": "La Vigilancia Orwelliana y el Control del Pensamiento",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": true,
+      "fact_retries": 0,
+      "first_draft": {
+        "chars": 47610,
+        "degenerate_share": 0.0,
+        "quotes": 3,
+        "quotes_in_corpus": 3,
+        "quotes_verified_with_tag": 3,
+        "quotes_not_in_corpus": 0,
+        "tags": 4,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 3,
+          "tag_only": 1
+        }
+      },
+      "final": {
+        "chars": 47610,
+        "degenerate_share": 0.0,
+        "quotes": 3,
+        "quotes_in_corpus": 3,
+        "quotes_verified_with_tag": 3,
+        "quotes_not_in_corpus": 0,
+        "tags": 4,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 3,
+          "tag_only": 1
+        }
+      },
+      "metrics": {
+        "llm_calls": 6,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 55129,
+        "completion_tokens": 10508,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 110.57,
+        "cost_usd": null,
+        "wall_time_s": 110.88
+      }
+    },
+    {
+      "theme": 12,
+      "title": "Estoicismo frente al Caos Digital",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": true,
+      "fact_retries": 1,
+      "first_draft": {
+        "chars": 46849,
+        "degenerate_share": 0.0,
+        "quotes": 3,
+        "quotes_in_corpus": 3,
+        "quotes_verified_with_tag": 3,
+        "quotes_not_in_corpus": 0,
+        "tags": 7,
+        "tags_unknown": 2,
+        "statuses": {
+          "verified": 3,
+          "tag_only": 2,
+          "tag_unknown": 2
+        }
+      },
+      "final": {
+        "chars": 46917,
+        "degenerate_share": 0.0,
+        "quotes": 3,
+        "quotes_in_corpus": 3,
+        "quotes_verified_with_tag": 3,
+        "quotes_not_in_corpus": 0,
+        "tags": 7,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified": 3,
+          "tag_only": 4
+        }
+      },
+      "metrics": {
+        "llm_calls": 19,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 83819,
+        "completion_tokens": 11035,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 141.02,
+        "cost_usd": null,
+        "wall_time_s": 141.34
+      }
+    },
+    {
+      "theme": 13,
+      "title": "Estrategias de Resistencia y Acción Noviolenta",
+      "error": false,
+      "format_passed": true,
+      "gate_fact_passed": false,
+      "fact_retries": 0,
+      "first_draft": {
+        "chars": 43280,
+        "degenerate_share": 0.0,
+        "quotes": 1,
+        "quotes_in_corpus": 1,
+        "quotes_verified_with_tag": 0,
+        "quotes_not_in_corpus": 0,
+        "tags": 0,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified_untagged": 1
+        }
+      },
+      "final": {
+        "chars": 43280,
+        "degenerate_share": 0.0,
+        "quotes": 1,
+        "quotes_in_corpus": 1,
+        "quotes_verified_with_tag": 0,
+        "quotes_not_in_corpus": 0,
+        "tags": 0,
+        "tags_unknown": 0,
+        "statuses": {
+          "verified_untagged": 1
+        }
+      },
+      "metrics": {
+        "llm_calls": 5,
+        "failed_calls": 0,
+        "truncated_calls": 0,
+        "prompt_tokens": 51756,
+        "completion_tokens": 9479,
+        "reasoning_tokens": 0,
+        "llm_latency_s": 83.1,
+        "cost_usd": null,
+        "wall_time_s": 83.26
+      }
+    }
+  ]
+}
