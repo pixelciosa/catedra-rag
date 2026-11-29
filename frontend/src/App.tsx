@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { marked } from 'marked';
 import { 
   CheckCircle2, 
@@ -20,7 +20,8 @@ import {
   Hash,
   Quote,
   Clock,
-  Layers
+  Layers,
+  Save
 } from 'lucide-react';
 
 // Configurar marked para envolver tablas automáticamente en .table-responsive
@@ -65,6 +66,10 @@ export default function App() {
   const [selectedTopic, setSelectedTopic] = useState<Topic>(TEMARIO_TOPICS[6]); // Tema 7 por defecto
   const [activeTab, setActiveTab] = useState<'editor' | 'catalog'>('editor');
   const [markdownContent, setMarkdownContent] = useState<string>('');
+  const [savedContent, setSavedContent] = useState<string>(''); // texto tal como está en disco
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const hasUnsavedChanges = markdownContent !== savedContent;
+  const selectedNumberRef = useRef<number>(TEMARIO_TOPICS[6].number);
   const [topicsStatusMap, setTopicsStatusMap] = useState<Record<number, TopicStatus>>({});
   const [isLoadingTopic, setIsLoadingTopic] = useState<boolean>(true);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -104,6 +109,28 @@ export default function App() {
     loadTopicContent(TEMARIO_TOPICS[6]);
   }, []);
 
+  // Aviso del navegador al recargar o cerrar con cambios sin guardar
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsavedChanges]);
+
+  // Pide confirmación antes de reemplazar un texto editado y no guardado
+  const confirmDiscard = () =>
+    !hasUnsavedChanges ||
+    window.confirm(`Hay cambios sin guardar en el Tema ${selectedTopic.number}.\n\n¿Quieres descartarlos?`);
+
+  // Muestra un texto que ya está guardado en el servidor
+  const showSavedContent = (content: string) => {
+    setMarkdownContent(content);
+    setSavedContent(content);
+  };
+
   const loadCatalog = () => {
     fetch(`/api/catalog?t=${Date.now()}`)
       .then(res => res.json())
@@ -140,6 +167,8 @@ export default function App() {
   // Función para cambiar de tema con Preloader inmediato
   const handleSelectTopic = (topic: Topic) => {
     if (selectedTopic.number === topic.number && !isLoadingTopic) return;
+    if (selectedTopic.number !== topic.number && !confirmDiscard()) return;
+    selectedNumberRef.current = topic.number;
     setIsLoadingTopic(true);
     setSelectedTopic(topic);
     loadTopicContent(topic);
@@ -151,7 +180,7 @@ export default function App() {
       .then(res => res.json())
       .then(data => {
         if (data.content) {
-          setMarkdownContent(data.content);
+          showSavedContent(data.content);
           setAuditResult({
             format_valid: data.format_valid,
             format_violations: data.format_violations || [],
@@ -192,7 +221,7 @@ Casos de estudio para deliberación ética en prosa continua.
 ## V. CONCLUSIÓN, SÍNTESIS Y TAREA DE PENSAMIENTO (Minutos 80 - 90)
 
 Síntesis y lectura preparatoria.`;
-        setMarkdownContent(template);
+        showSavedContent(template);
       })
       .finally(() => {
         setIsLoadingTopic(false);
@@ -244,6 +273,8 @@ Síntesis y lectura preparatoria.`;
 
   // Manejador de Generación con Arnés
   const handleGenerate = async () => {
+    if (!confirmDiscard()) return;
+    const topicNumber = selectedTopic.number;
     setIsGenerating(true);
     addLog(`🏛️ Invocando Arnés de Orquestación para Tema ${selectedTopic.number}: ${selectedTopic.title}...`);
     try {
@@ -258,15 +289,47 @@ Síntesis y lectura preparatoria.`;
       });
       const data = await res.json();
       if (data.content) {
-        setMarkdownContent(data.content);
         addLog(`✅ Guion magistral de 90 minutos generado: ${data.content.length} caracteres.`);
-        handleValidate(data.content);
+        // Si mientras tanto se cambió de tema, el texto no debe aparecer en otro editor
+        if (selectedNumberRef.current === topicNumber) {
+          showSavedContent(data.content);
+          handleValidate(data.content);
+        }
       }
     } catch (e: any) {
       addLog(`❌ Error en generación: ${e.message}`);
     } finally {
       setIsGenerating(false);
       refreshTopicsStatus();
+    }
+  };
+
+  // Guarda el texto editado como borrador del tema
+  const handleSave = async () => {
+    const topicNumber = selectedTopic.number;
+    const content = markdownContent;
+    setIsSaving(true);
+    try {
+      const res = await fetch(`/api/lessons/draft/${topicNumber}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      if (!res.ok) {
+        throw new Error(res.status === 422 ? 'no se puede guardar un texto vacío' : `Error ${res.status}`);
+      }
+      const data = await res.json();
+      if (selectedNumberRef.current === topicNumber) {
+        setSavedContent(content);
+        setAuditResult(data);
+      }
+      addLog(`💾 Borrador del Tema ${topicNumber} guardado (${content.length} caracteres).`);
+      refreshTopicsStatus();
+    } catch (e: any) {
+      addLog(`❌ Error al guardar: ${e.message}`);
+      alert(`No se guardó el borrador: ${e.message}`);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -535,6 +598,16 @@ Síntesis y lectura preparatoria.`;
                       <span>Editor</span>
                     </button>
                   </div>
+
+                  <button 
+                    className="btn btn-secondary"
+                    onClick={handleSave}
+                    disabled={!hasUnsavedChanges || isSaving || isLoadingTopic || isGenerating}
+                    title={hasUnsavedChanges ? "Guardar los cambios como borrador" : "No hay cambios sin guardar"}
+                  >
+                    <Save size={15} />
+                    {isSaving ? "Guardando..." : hasUnsavedChanges ? "Guardar cambios" : "Guardado"}
+                  </button>
 
                   <button 
                     className="btn btn-secondary"

@@ -161,6 +161,8 @@ npm run dev
 
 En ambos casos, abra **[http://localhost:5173](http://localhost:5173)**.
 
+El editor no guarda automáticamente: use **Guardar cambios** para escribir su texto en el borrador del tema. La aplicación pide confirmación antes de descartar cambios al cambiar de tema, regenerar o recargar.
+
 ### 4. Cargar las fuentes
 
 El corpus (libros con derechos de autor) y el índice no se incluyen en el repositorio. Coloque sus PDFs en `knowledge_base/pdf/` (nombrados `Titulo-Autor.pdf`, de donde se deducen autor y obra), liste sus videos en `knowledge_base/transcripts/enlaces_youtube.txt` y, con el backend en marcha, ejecute la ingestión, que también regenera `SOURCES_CATALOG.md`:

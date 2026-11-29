@@ -3,7 +3,7 @@ import json
 import asyncio
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -14,6 +14,7 @@ from app.services.preapproved_parser import PreapprovedLessonsParser
 from app.harness.linter import MarkdownLinter
 from app.harness.auditor import CitationAuditor
 from app.services import style
+from app.services.metadata import save_topic_metadata
 from app.harness.engine import harness_engine
 
 app = FastAPI(
@@ -39,6 +40,9 @@ class GenerateLessonRequest(BaseModel):
 
 class ValidateTextRequest(BaseModel):
     markdown_text: str
+
+class SaveDraftRequest(BaseModel):
+    content: str = Field(pattern=r"\S")  # un texto vacío borraría el borrador
 
 class PublishLessonRequest(BaseModel):
     theme_number: int
@@ -108,6 +112,16 @@ def trigger_ingestion():
     result = orchestrator.run_ingestion()
     return result
 
+def _current_publication(topic_number: int) -> Optional[Path]:
+    """Última versión publicada del tema, salvo que el borrador se haya guardado después."""
+    published = sorted(settings.PUBLISHED_DIR.glob(f"tema_{topic_number:02d}_*.md"))
+    if not published:
+        return None
+    draft = settings.DRAFTS_DIR / f"tema_{topic_number:02d}_borrador.md"
+    if draft.exists() and draft.stat().st_mtime > published[-1].stat().st_mtime:
+        return None
+    return published[-1]
+
 @app.get("/api/lessons/status")
 def get_all_topics_status():
     """Devuelve el estado dinámico y determinista de los 16 temas del curso usando caché de metadatos ligera."""
@@ -122,9 +136,8 @@ def get_all_topics_status():
         
     for topic_num in range(1, 17):
         # 1. Comprobar si está publicada
-        published_files = list(settings.PUBLISHED_DIR.glob(f"tema_{topic_num:02d}_*.md"))
-        if published_files:
-            latest = sorted(published_files)[-1]
+        latest = _current_publication(topic_num)
+        if latest:
             statuses[topic_num] = {
                 "label": "PUBLICADA",
                 "className": "badge-published",
@@ -207,9 +220,8 @@ def get_preapproved_topic(topic_number: int):
 def get_active_lesson(topic_number: int):
     """Devuelve la lección activa más reciente (publicada, borrador o pre-aprobada) para el tema solicitado."""
     # 1. Buscar en published
-    published_files = list(settings.PUBLISHED_DIR.glob(f"tema_{topic_number:02d}_*.md"))
-    if published_files:
-        latest = sorted(published_files)[-1]
+    latest = _current_publication(topic_number)
+    if latest:
         with open(latest, "r", encoding="utf-8") as f:
             content = f.read()
         return _build_lesson_response(topic_number, content, is_published=True, filename=latest.name)
@@ -240,6 +252,19 @@ def get_draft_by_topic(topic_number: int):
     with open(draft_path, "r", encoding="utf-8") as f:
         content = f.read()
     return _build_lesson_response(topic_number, content, is_published=False, filename=draft_path.name)
+
+@app.put("/api/lessons/draft/{topic_number}")
+def save_draft(req: SaveDraftRequest, topic_number: int = PathParam(ge=1, le=16)):
+    """Guarda el texto editado como borrador del tema y actualiza su estado."""
+    draft_path = settings.DRAFTS_DIR / f"tema_{topic_number:02d}_borrador.md"
+    response = _build_lesson_response(topic_number, req.content, filename=draft_path.name)
+    settings.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
+    # Escritura atómica: un fallo a mitad no deja el borrador cortado
+    temporary = draft_path.with_suffix(".md.tmp")
+    temporary.write_text(req.content, encoding="utf-8")
+    os.replace(temporary, draft_path)
+    save_topic_metadata(topic_number, response["format_valid"], response["fact_valid"])
+    return response
 
 @app.post("/api/lessons/prepopulate")
 def prepopulate_preapproved():
@@ -299,7 +324,7 @@ def validate_markdown(req: ValidateTextRequest):
     format_summary, warnings = _with_warnings(format_summary, req.markdown_text)
     
     # Intentar guardar metadatos si se detecta número de tema
-    from app.services.metadata import extract_topic_number_from_text, save_topic_metadata
+    from app.services.metadata import extract_topic_number_from_text
     topic_number = extract_topic_number_from_text(req.markdown_text)
     if topic_number:
         save_topic_metadata(topic_number, format_valid, fact_valid)

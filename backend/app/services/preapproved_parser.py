@@ -63,13 +63,13 @@ class PreapprovedLessonsParser:
             # Auditoría rápida fáctica
             fact_valid, citation_results, fact_summary = CitationAuditor.audit_lesson_citations(normalized_text)
             
-            # Guardar en drafts si no existe y registrar metadatos de validación
-            from app.services.metadata import save_topic_metadata
-            save_topic_metadata(topic_num, format_valid, fact_valid)
+            # Guardar en drafts, con sus metadatos de validación, solo si no existe
             draft_file = settings.DRAFTS_DIR / f"tema_{topic_num:02d}_borrador.md"
             if not draft_file.exists():
                 with open(draft_file, "w", encoding="utf-8") as df:
                     df.write(normalized_text)
+                from app.services.metadata import save_topic_metadata
+                save_topic_metadata(topic_num, format_valid, fact_valid)
                 
             extracted_lessons[topic_num] = {
                 "topic_number": topic_num,
