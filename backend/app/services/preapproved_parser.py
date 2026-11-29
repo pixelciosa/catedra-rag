@@ -17,7 +17,7 @@ class PreapprovedLessonsParser:
 
         file_path = settings.BASE_DIR / "WIP Lecciones pre aprobadas.md"
         if not file_path.exists():
-            raise FileNotFoundError(f"No se encontró el archivo: {file_path}")
+            return {}  # el material del curso es opcional
 
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()

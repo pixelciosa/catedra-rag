@@ -24,6 +24,7 @@ def test_api_catalog():
     data = res.json()
     assert "Catálogo" in data["raw_markdown"] or "Libros" in data["raw_markdown"] or "YouTube" in data["raw_markdown"]
 
+@pytest.mark.course_material
 def test_api_preapproved():
     res = client.get("/api/lessons/preapproved")
     assert res.status_code == 200
@@ -31,6 +32,7 @@ def test_api_preapproved():
     assert "1" in data or 1 in data
     assert "6" in data or 6 in data
 
+@pytest.mark.course_material
 def test_api_active_lesson_7():
     res = client.get("/api/lessons/active/7")
     assert res.status_code == 200
@@ -39,6 +41,7 @@ def test_api_active_lesson_7():
     assert "TRANSCRIPCIÓN MAGISTRAL: TEMA 7" in data["content"]
     assert data["char_count"] > 1000
 
+@pytest.mark.course_material
 def test_api_active_lesson_8():
     res = client.get("/api/lessons/active/8")
     assert res.status_code == 200
@@ -50,6 +53,7 @@ def test_api_active_lesson_8():
     assert "ascética" not in data["content"].lower()
     assert data["char_count"] > 5000
 
+@pytest.mark.course_material
 def test_api_lessons_status_all_16_topics():
     """Valida que el endpoint /api/lessons/status devuelva los estados dinámicos correctos para la barra lateral."""
     res = client.get("/api/lessons/status")

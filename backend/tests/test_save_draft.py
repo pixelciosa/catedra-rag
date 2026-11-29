@@ -16,6 +16,8 @@ EDITED = "# TEMA 7\n\n## I. INTRODUCCIÓN (Minutos 0 - 15)\nTexto corregido a ma
 @pytest.fixture(autouse=True)
 def published(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "PUBLISHED_DIR", tmp_path)
+    draft = settings.DRAFTS_DIR / "tema_07_borrador.md"  # copia aislada (ver conftest)
+    draft.write_text("# TEMA 7\n\nborrador inicial\n", encoding="utf-8")
     return tmp_path
 
 
