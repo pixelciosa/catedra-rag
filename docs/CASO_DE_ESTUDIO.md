@@ -98,6 +98,7 @@ Una lección aprobada resultó, al leerla, circular y con un fragmento del libro
 
 ## Limitaciones
 
+* **No está listo como creador de clases magistrales:** al leer lecciones generadas desde la interfaz (temas 1 y 2), el ritmo resulta repetitivo y falta un hilo narrativo que haga avanzar la clase. Ninguna métrica lo detecta; las hipótesis y próximos experimentos están en [PENDIENTES.md](PENDIENTES.md).
 * **Muestra pequeña:** 5 lecciones y una sola ejecución por corrida, con temperatura 0,75. No hay estimación de varianza.
 * **Se cita menos:** de 13 citas textuales finales en la línea base a 9, y una lección no tiene ninguna (se sostiene en paráfrasis). La precisión mejoró; la densidad de citas no.
 * **El tema 13 no aprueba:** solo 1 cita verificada de las 3 exigidas.
