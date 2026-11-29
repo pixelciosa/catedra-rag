@@ -113,3 +113,6 @@ knowledge_base/pdf/*
 
 # Área de trabajo de las evaluaciones
 backend/evals/results/*/work/
+
+# Grabaciones originales de la demo (pueden mostrar datos personales)
+docs/demo/*.mov

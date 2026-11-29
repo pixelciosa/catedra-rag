@@ -10,6 +10,31 @@
 
 ---
 
+![Editor de la lección con temario, vista previa y estadísticas](docs/demo/capturas/01-editor-y-metricas.png)
+
+▶️ [Video de demostración (45 s)](docs/demo/video-demo-motor-generador-lecciones-filosoficas-RAG.mp4)
+
+## 🔍 Qué verifica
+
+**Cada cita se compara con el texto de la fuente** y se informa con su firma:
+
+![Informe de auditoría con citas verificadas contra las fuentes](docs/demo/capturas/02-auditoria-de-citas.png)
+
+**Lo que no cumple se rechaza y se explica por qué:**
+
+![Validación de formato rechazando una lección, con las infracciones detectadas](docs/demo/capturas/03-validacion-rechazada.png)
+
+<details>
+<summary>Más capturas: fuentes indexadas y modo lectura</summary>
+
+![Catálogo de libros y videos indexados para el RAG](docs/demo/capturas/04-fuentes-rag.png)
+
+![Lección en modo lectura](docs/demo/capturas/05-modo-lectura.png)
+
+</details>
+
+---
+
 ## 📊 Caso de estudio: antes y después
 
 Proyecto de portfolio de ingeniería de IA: partir de un generador que «validaba» cualquier cosa, medirlo y corregirlo.
