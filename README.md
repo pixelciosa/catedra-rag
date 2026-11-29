@@ -12,7 +12,9 @@
 
 ![Editor de la lección con temario, vista previa y estadísticas](docs/demo/capturas/01-editor-y-metricas.png)
 
-▶️ [Video de demostración (45 s)](docs/demo/video-demo-motor-generador-lecciones-filosoficas-RAG.mp4)
+
+https://github.com/user-attachments/assets/6bf15c7c-8c55-4b9e-a10b-b163c285c249
+
 
 ## 🔍 Qué verifica
 
